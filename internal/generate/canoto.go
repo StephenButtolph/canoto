@@ -1680,9 +1680,9 @@ func makeSize(m message) string {
 	}
 `,
 		fixedRepeatedFixedBytesTemplate: `	if !${selector}IsZero(&c.${fieldName}) {
-		for i := range c.${fieldName} {
-			size += uint64(len(${fieldTagConst})) + ${selector}SizeBytes((&(&c.${fieldName})[i])[:])
-		}${sizeOneOf}
+		num := uint64(len(c.${fieldName}))
+		fieldSize := uint64(len(${fieldTagConst})) + ${selector}SizeBytes((&c.${fieldName}[0])[:])
+		size += num * fieldSize${sizeOneOf}
 	}
 `,
 		values: typeTemplate{
