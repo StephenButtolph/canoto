@@ -181,7 +181,7 @@ ${unmarshalBody}}
 // CacheCanoto populates size and OneOf caches based on the current values in
 // the struct.
 func (c *${structName}${generics}) CacheCanoto() {
-${sizeVars}${size}${assignSizeVars}}
+${sizeVars}${size}${assignSizeVars}}${recache}
 
 // SizeCanoto returns the previously calculated size of the Canoto
 // representation from CacheCanoto.
@@ -236,14 +236,9 @@ ${append}	return w
 		appendTypes      string
 		cacheBeforeCheck string
 		checkCacheDoc    string
+		recache          string
 	)
-	hasSubMessages := false
-	for _, f := range m.fields {
-		if f.canotoType.IsMessage() {
-			hasSubMessages = true
-		}
-	}
-	if hasSubMessages {
+	if hasSubMessages(m) {
 		typesDoc = `
 //
 // types is used as a stack of ancestor messages to detect recursive specs.`
@@ -261,6 +256,21 @@ ${append}	return w
 //
 // It is assumed that CacheCanoto has been called since the last modification
 // to this struct.`
+	}
+	if hasRecache(m) {
+		recache = makeTemplate(`
+
+// recacheCanoto populates size and OneOf caches based on the current values in
+// the struct, assuming that the caches of nested messages and of packed
+// repeated varints are correct.
+func (c *${structName}${generics}) recacheCanoto() {
+${sizeVars}${size}${assignSizeVars}}`, map[string]string{
+			"structName":     m.name,
+			"generics":       generics,
+			"sizeVars":       makeSizeVars(m),
+			"size":           makeSize(m, true),
+			"assignSizeVars": makeAssignSizeVars(m, canotoSelector),
+		})
 	}
 
 	return writeTemplate(w, structTemplate, map[string]string{
@@ -281,8 +291,9 @@ ${append}	return w
 		"checkOneOf":       makeCheckOneOf(m),
 		"check":            makeCheck(m),
 		"sizeVars":         makeSizeVars(m),
-		"size":             makeSize(m),
+		"size":             makeSize(m, false),
 		"assignSizeVars":   makeAssignSizeVars(m, canotoSelector),
+		"recache":          recache,
 		"whichCanoto":      makeWhichCanoto(m),
 		"append":           makeAppend(m),
 		"zero":             makeZeroVarName(m, generics),
@@ -452,7 +463,7 @@ func makeSizeCache(m message) string {
 	)
 	largestNameSize := len(sizeVar)
 	for _, f := range m.fields {
-		if !f.canotoType.IsRepeated() || !f.canotoType.IsVarint() {
+		if !isPackedVarint(f) {
 			continue
 		}
 
@@ -463,7 +474,7 @@ func makeSizeCache(m message) string {
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "\t%-*s uint64\n", largestNameSize, sizeVar)
 	for _, f := range m.fields {
-		if !f.canotoType.IsRepeated() || !f.canotoType.IsVarint() {
+		if !isPackedVarint(f) {
 			continue
 		}
 
@@ -745,7 +756,26 @@ func makeUnmarshalBody(m message, canotoSelector string) string {
 	var template string
 	if len(m.fields) == 0 {
 		template = `	if r.HasNext() {
-		return ${canotoSelector}UnmarshalResult{}, ${canotoSelector}ErrUnknownField
+		if !r.AllowUnknownFields {
+			return ${canotoSelector}UnmarshalResult{}, ${canotoSelector}ErrUnknownField
+		}
+
+		var minField uint32
+		for r.HasNext() {
+			field, wireType, err := r.ReadTag()
+			if err != nil {
+				return ${canotoSelector}UnmarshalResult{}, err
+			}
+			if field < minField {
+				return ${canotoSelector}UnmarshalResult{}, ${canotoSelector}ErrInvalidFieldOrder
+			}
+			if err := r.SkipUnknownField(wireType); err != nil {
+				return ${canotoSelector}UnmarshalResult{}, err
+			}
+			minField = field
+		}
+		// Unknown fields were skipped, so the cache must be recalculated.
+		${recache}
 	}
 	return r.Result(), nil
 `
@@ -762,19 +792,61 @@ func makeUnmarshalBody(m message, canotoSelector string) string {
 
 		switch field {
 ${unmarshal}		default:
-			return ${canotoSelector}UnmarshalResult{}, ${canotoSelector}ErrUnknownField
+			if err := r.SkipUnknownField(wireType); err != nil {
+				return ${canotoSelector}UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		${recache}
+	}
+	return result, nil
 `
 	}
 
 	return makeTemplate(template, map[string]string{
 		"canotoSelector": canotoSelector,
 		"unmarshal":      makeUnmarshal(m),
+		"recache":        makeRecacheCall(m),
 	})
+}
+
+// makeRecacheCall returns the statement that corrects the cache after unknown
+// fields were skipped while unmarshaling.
+//
+// The caches of nested messages and of packed repeated varints are already
+// correct, so only the remaining caches must be recalculated. Calling
+// CacheCanoto would recalculate the caches of nested messages again, which
+// would be quadratic in the depth of nested messages that skipped fields, and
+// would recalculate the size of every packed varint.
+func makeRecacheCall(m message) string {
+	if hasRecache(m) {
+		return "c.recacheCanoto()"
+	}
+	return "c.CacheCanoto()"
+}
+
+// hasRecache returns true if recacheCanoto differs from CacheCanoto.
+func hasRecache(m message) bool {
+	return hasSubMessages(m) || slices.ContainsFunc(m.fields, isPackedVarint)
+}
+
+func hasSubMessages(m message) bool {
+	return slices.ContainsFunc(m.fields, func(f field) bool {
+		return f.canotoType.IsMessage()
+	})
+}
+
+// isPackedVarint returns true if the field caches its packed size.
+func isPackedVarint(f field) bool {
+	return f.canotoType.IsRepeated() && f.canotoType.IsVarint()
 }
 
 func makeUnmarshal(m message) string {
@@ -1576,7 +1648,41 @@ func makeSizeVars(m message) string {
 	return sb.String()
 }
 
-func makeSize(m message) string {
+// makeSize returns the code that calculates the size and OneOf caches. If
+// recache is true, the caches of nested messages and of packed repeated
+// varints are assumed to be correct rather than being populated.
+func makeSize(m message, recache bool) string {
+	t := makeSizeTemplate()
+	if recache {
+		for _, tt := range []*typeTemplate{&t.values, &t.pointers} {
+			tt.single = removeNestedCacheCalls(tt.single)
+			tt.repeated = removeNestedCacheCalls(tt.repeated)
+			tt.fixedRepeated = removeNestedCacheCalls(tt.fixedRepeated)
+		}
+
+		// The packed size is only zero if the field is empty, because every
+		// varint is encoded in at least one byte.
+		const cachedPackedSizeTemplate = `	if fieldSize := atomic.LoadUint64(&c.canotoData.${fieldName}Size); fieldSize != 0 {
+		size += uint64(len(${fieldTagConst})) + ${selector}SizeUint(fieldSize) + fieldSize${sizeOneOf}
+	}
+`
+		t.ints.repeated = cachedPackedSizeTemplate
+		t.ints.fixedRepeated = cachedPackedSizeTemplate
+	}
+	return writeMessage(m, t)
+}
+
+// removeNestedCacheCalls removes the lines of a size template that populate the
+// caches of nested messages.
+func removeNestedCacheCalls(template string) string {
+	lines := strings.SplitAfter(template, "\n")
+	lines = slices.DeleteFunc(lines, func(line string) bool {
+		return strings.HasSuffix(line, ".CacheCanoto()\n")
+	})
+	return strings.Join(lines, "")
+}
+
+func makeSizeTemplate() messageTemplate {
 	const (
 		fixedIntSizeTemplate = `	if c.${fieldName} != 0 {
 		size += uint64(len(${fieldTagConst})) + ${selector}Size${suffix}${sizeOneOf}
@@ -1605,7 +1711,7 @@ func makeSize(m message) string {
 	}
 `
 	)
-	return writeMessage(m, messageTemplate{
+	return messageTemplate{
 		ints: typeTemplate{
 			single: `	if c.${fieldName} != 0 {
 		size += uint64(len(${fieldTagConst})) + ${selector}Size${suffix}(c.${fieldName})${sizeOneOf}
@@ -1756,7 +1862,7 @@ func makeSize(m message) string {
 	}
 `,
 		},
-	})
+	}
 }
 
 func makeAssignSizeVars(m message, canotoSelector string) string {

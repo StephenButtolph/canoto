@@ -94,12 +94,22 @@ func (c *A) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResult, error)
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			return canoto.UnmarshalResult{}, canoto.ErrUnknownField
+			if err := r.SkipUnknownField(wireType); err != nil {
+				return canoto.UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		c.CacheCanoto()
+	}
+	return result, nil
 }
 
 // CacheCanoto populates size and OneOf caches based on the current values in
@@ -234,12 +244,22 @@ func (c *V) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResult, error)
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			return canoto.UnmarshalResult{}, canoto.ErrUnknownField
+			if err := r.SkipUnknownField(wireType); err != nil {
+				return canoto.UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		c.CacheCanoto()
+	}
+	return result, nil
 }
 
 // CacheCanoto populates size and OneOf caches based on the current values in

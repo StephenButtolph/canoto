@@ -279,8 +279,12 @@ type (
 		// [Reader.B] may be untrusted, as long as [Reader.MemoryRemaining] and
 		// [Reader.DepthLimit] are bounded.
 		//
+		// If the field contains fields of its own, unknown fields should be
+		// passed to [Reader.SkipUnknownField].
+		//
 		// On success, the returned [UnmarshalResult] must be r.Result(), called
-		// after charging r for memory allocated by this call.
+		// after charging r for memory allocated by this call and after skipping
+		// any unknown fields.
 		UnmarshalCanotoFrom(r Reader) (UnmarshalResult, error)
 	}
 
@@ -306,6 +310,16 @@ type (
 		// strings and byte slices will alias the original input buffer,
 		// which must not be modified after unmarshaling.
 		Unsafe bool
+		// AllowUnknownFields skips fields that the message does not define,
+		// rather than returning [ErrUnknownField]. This allows reading messages
+		// encoded with other versions of the message definition.
+		//
+		// Skipped fields must still be ordered by field number. They are not
+		// validated or charged against MemoryRemaining.
+		AllowUnknownFields bool
+		// skipped is true if an unknown field was skipped by this reader, or by
+		// a reader whose result was applied to this reader.
+		skipped bool
 		// MemoryRemaining is the number of bytes that may be allocated during
 		// unmarshaling.
 		//
@@ -333,6 +347,9 @@ type (
 	UnmarshalResult struct {
 		// MemoryRemaining is the remaining [Reader.MemoryRemaining].
 		MemoryRemaining uint64
+		// Skipped reports whether any unknown fields were skipped. If false,
+		// the input was canonical.
+		Skipped bool
 	}
 
 	// Writer contains all the state needed to marshal a Canoto type.
@@ -504,6 +521,7 @@ func (s SizeEnum) isValid() bool {
 func (r *Reader) Result() UnmarshalResult {
 	return UnmarshalResult{
 		MemoryRemaining: r.MemoryRemaining,
+		Skipped:         r.skipped,
 	}
 }
 
@@ -511,6 +529,11 @@ func (r *Reader) Result() UnmarshalResult {
 // unmarshaling a nested [Field].
 func (r *Reader) ApplyResult(result UnmarshalResult) {
 	r.MemoryRemaining = result.MemoryRemaining
+	// Unlike r.skipped = r.skipped || result.Skipped, this avoids loading and
+	// storing r.skipped when no fields were skipped.
+	if result.Skipped {
+		r.skipped = true
+	}
 }
 
 // UseMemory charges n bytes against [Reader.MemoryRemaining]. If the remaining
@@ -1385,6 +1408,47 @@ func (r *Reader) SkipBytes() error {
 	return nil
 }
 
+// SkipUnknownField skips the value of a field that the message does not
+// define. The field's tag must already have been read.
+//
+// If [Reader.AllowUnknownFields] is false, [ErrUnknownField] is returned.
+func (r *Reader) SkipUnknownField(wireType WireType) error {
+	if !r.AllowUnknownFields {
+		return ErrUnknownField
+	}
+	if err := r.skipField(wireType); err != nil {
+		return err
+	}
+	r.skipped = true
+	return nil
+}
+
+// skipField advances the reader past the value of a field with the provided
+// wire type, without allocating.
+func (r *Reader) skipField(wireType WireType) error {
+	switch wireType {
+	case Varint:
+		var v uint64
+		return r.ReadUint(&v)
+	case I64:
+		if len(r.B) < SizeFint64 {
+			return ErrUnexpectedEOF
+		}
+		r.B = r.B[SizeFint64:]
+		return nil
+	case Len:
+		return r.SkipBytes()
+	case I32:
+		if len(r.B) < SizeFint32 {
+			return ErrUnexpectedEOF
+		}
+		r.B = r.B[SizeFint32:]
+		return nil
+	default:
+		return ErrInvalidWireType
+	}
+}
+
 // SubReader reads a length-prefixed byte slice from r and sets sub to a
 // Reader over those bytes. The bytes are never copied, regardless of r.Unsafe.
 //
@@ -1410,6 +1474,8 @@ func (r *Reader) SubReader(sub *Reader) error {
 
 	sub.B = b[:n]
 	sub.Unsafe = r.Unsafe
+	sub.AllowUnknownFields = r.AllowUnknownFields
+	sub.skipped = false
 	sub.MemoryRemaining = r.MemoryRemaining
 	sub.DepthLimit = r.DepthLimit - 1
 	sub.Context = r.Context
@@ -1844,7 +1910,7 @@ func SizeOf[T integer](v T) SizeEnum {
 }
 
 func (s *spec) unmarshal(r *Reader) (Any, error) {
-	numFields := countFields(r.B)
+	numFields := countFields(r.B, s.fieldsByNumber)
 	if err := r.UseSliceMemory[AnyField](numFields); err != nil {
 		return Any{}, err
 	}
@@ -1867,7 +1933,12 @@ func (s *spec) unmarshal(r *Reader) (Any, error) {
 
 		f, ok := s.fieldsByNumber[fieldNumber]
 		if !ok {
-			return Any{}, ErrUnknownField
+			if err := r.SkipUnknownField(wireType); err != nil {
+				return Any{}, err
+			}
+			// Unknown fields may be repeated.
+			minField = fieldNumber
+			continue
 		}
 		if wireType != f.wireType {
 			return Any{}, ErrUnexpectedWireType
@@ -1890,53 +1961,77 @@ func (s *spec) unmarshal(r *Reader) (Any, error) {
 		if err != nil {
 			return Any{}, err
 		}
+		minField = fieldNumber + 1
+
+		// If unknown fields were skipped, a message that is not a pointer may
+		// now be zero, which is represented by omitting the field.
+		if r.AllowUnknownFields && f.isZeroMessage(value) {
+			continue
+		}
 		a.Fields = append(a.Fields, AnyField{
 			Name:  f.name,
 			Value: value,
 		})
-
-		minField = fieldNumber + 1
 	}
 	return a, nil
 }
 
-// countFields counts the fields in a message, treating the entries of a
-// repeated field as one field. Counting stops at the first malformed field.
-func countFields(b []byte) uint64 {
+// isZeroMessage returns true if f is a message field that is not a pointer
+// and value is its zero value.
+func (f *field) isZeroMessage(value any) bool {
+	if f.message == nil || f.pointer {
+		return false
+	}
+	switch v := value.(type) {
+	case Any:
+		return len(v.Fields) == 0
+	case []Any:
+		// Repeated fields that are not fixed length are only zero when they
+		// are empty, which is never the case after unmarshaling.
+		if f.fixedLength == 0 {
+			return false
+		}
+		for _, a := range v {
+			if len(a.Fields) != 0 {
+				return false
+			}
+		}
+		return true
+	default:
+		return false
+	}
+}
+
+// countFields counts the fields in a message that are in known, treating the
+// entries of a repeated field as one field. Counting stops at the first
+// malformed field.
+//
+// Unknown fields are not counted because they are either skipped or cause
+// unmarshaling to fail, so they should not be charged for.
+func countFields(b []byte, known map[uint32]*field) uint64 {
 	var (
 		r     = Reader{B: b}
 		count uint64
 		// Initially set to an invalid field number so that deduplication
 		// doesn't need to handle 0s as a special case.
 		prevFieldNumber uint32 = MaxFieldNumber + 1
-
-		// Throw away values.
-		v64 uint64
-		v32 uint32
 	)
 	for r.HasNext() {
 		fieldNumber, wireType, err := r.ReadTag()
 		if err != nil {
 			return count
 		}
-		switch wireType {
-		case Varint:
-			err = r.ReadUint(&v64)
-		case I64:
-			err = r.ReadFint64(&v64)
-		case Len:
-			err = r.SkipBytes()
-		case I32:
-			err = r.ReadFint32(&v32)
-		}
-		if err != nil {
+		if err := r.skipField(wireType); err != nil {
 			return count
 		}
 		// Repeated fields count as a single field.
-		if fieldNumber != prevFieldNumber {
-			count++
+		if fieldNumber == prevFieldNumber {
+			continue
 		}
 		prevFieldNumber = fieldNumber
+		if _, ok := known[fieldNumber]; ok {
+			count++
+		}
 	}
 	return count
 }
@@ -2567,11 +2662,12 @@ func (f *field) unmarshalMessage(r *Reader) (any, error) {
 	// unmarshal reads a message from msgBytes, charging its memory to r.
 	unmarshal := func(msgBytes []byte) (Any, error) {
 		msgReader = Reader{
-			B:               msgBytes,
-			Unsafe:          r.Unsafe,
-			MemoryRemaining: r.MemoryRemaining,
-			DepthLimit:      r.DepthLimit - 1,
-			Context:         r.Context,
+			B:                  msgBytes,
+			Unsafe:             r.Unsafe,
+			AllowUnknownFields: r.AllowUnknownFields,
+			MemoryRemaining:    r.MemoryRemaining,
+			DepthLimit:         r.DepthLimit - 1,
+			Context:            r.Context,
 		}
 		a, err := f.message.unmarshal(&msgReader)
 		r.ApplyResult(msgReader.Result())
