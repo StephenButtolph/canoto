@@ -6216,9 +6216,9 @@ func (c *Scalars) CacheCanoto() {
 		}
 	}
 	if !canoto.IsZero(&c.FixedRepeatedFixedBytes) {
-		for i := range c.FixedRepeatedFixedBytes {
-			size += uint64(len(canotoTag_Scalars__FixedRepeatedFixedBytes)) + canoto.SizeBytes((&(&c.FixedRepeatedFixedBytes)[i])[:])
-		}
+		num := uint64(len(c.FixedRepeatedFixedBytes))
+		fieldSize := uint64(len(canotoTag_Scalars__FixedRepeatedFixedBytes)) + canoto.SizeBytes((&c.FixedRepeatedFixedBytes[0])[:])
+		size += num * fieldSize
 	}
 	{
 		var (
@@ -6285,9 +6285,9 @@ func (c *Scalars) CacheCanoto() {
 		}
 	}
 	if !canoto.IsZero(&c.CustomFixedRepeatedFixedBytes) {
-		for i := range c.CustomFixedRepeatedFixedBytes {
-			size += uint64(len(canotoTag_Scalars__CustomFixedRepeatedFixedBytes)) + canoto.SizeBytes((&(&c.CustomFixedRepeatedFixedBytes)[i])[:])
-		}
+		num := uint64(len(c.CustomFixedRepeatedFixedBytes))
+		fieldSize := uint64(len(canotoTag_Scalars__CustomFixedRepeatedFixedBytes)) + canoto.SizeBytes((&c.CustomFixedRepeatedFixedBytes[0])[:])
+		size += num * fieldSize
 	}
 	(&c.OneOf).CacheCanoto()
 	if fieldSize := (&c.OneOf).SizeCanoto(); fieldSize != 0 {
