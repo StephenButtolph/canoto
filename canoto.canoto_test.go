@@ -2837,9 +2837,9 @@ func (c *SpecFuzzer) recacheCanoto() {
 		}
 	}
 	if !IsZero(&c.FixedRepeatedFixedBytes) {
-		for i := range c.FixedRepeatedFixedBytes {
-			size += uint64(len(canotoTag_SpecFuzzer__FixedRepeatedFixedBytes)) + SizeBytes((&(&c.FixedRepeatedFixedBytes)[i])[:])
-		}
+		num := uint64(len(c.FixedRepeatedFixedBytes))
+		fieldSize := uint64(len(canotoTag_SpecFuzzer__FixedRepeatedFixedBytes)) + SizeBytes((&c.FixedRepeatedFixedBytes[0])[:])
+		size += num * fieldSize
 	}
 	{
 		var (
