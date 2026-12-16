@@ -174,8 +174,6 @@ func (c *${structName}${generics}) UnmarshalCanoto(bytes []byte) error {
 func (c *${structName}${generics}) UnmarshalCanotoFrom(r ${selector}Reader) (${selector}UnmarshalResult, error) {
 	// Zero the struct before unmarshaling.
 	*c = ${structName}${generics}{}
-	atomic.StoreUint64(&c.canotoData.size, uint64(len(r.B)))
-
 ${unmarshalBody}}
 
 // CacheCanoto populates size and OneOf caches based on the current values in
@@ -755,32 +753,29 @@ func makeSpecFields(m message) string {
 func makeUnmarshalBody(m message, canotoSelector string) string {
 	var template string
 	if len(m.fields) == 0 {
-		template = `	if r.HasNext() {
-		if !r.AllowUnknownFields {
-			return ${canotoSelector}UnmarshalResult{}, ${canotoSelector}ErrUnknownField
+		// The size of a message without fields is always zero, so the zeroed
+		// cache is correct even if unknown fields are skipped.
+		template = `
+	var minField uint32
+	for r.HasNext() {
+		field, wireType, err := r.ReadTag()
+		if err != nil {
+			return ${canotoSelector}UnmarshalResult{}, err
 		}
-
-		var minField uint32
-		for r.HasNext() {
-			field, wireType, err := r.ReadTag()
-			if err != nil {
-				return ${canotoSelector}UnmarshalResult{}, err
-			}
-			if field < minField {
-				return ${canotoSelector}UnmarshalResult{}, ${canotoSelector}ErrInvalidFieldOrder
-			}
-			if err := r.SkipUnknownField(wireType); err != nil {
-				return ${canotoSelector}UnmarshalResult{}, err
-			}
-			minField = field
+		if field < minField {
+			return ${canotoSelector}UnmarshalResult{}, ${canotoSelector}ErrInvalidFieldOrder
 		}
-		// Unknown fields were skipped, so the cache must be recalculated.
-		${recache}
+		if err := r.SkipUnknownField(wireType); err != nil {
+			return ${canotoSelector}UnmarshalResult{}, err
+		}
+		minField = field // Unknown fields may be repeated.
 	}
 	return r.Result(), nil
 `
 	} else {
-		template = `	var minField uint32
+		template = `	atomic.StoreUint64(&c.canotoData.size, uint64(len(r.B)))
+
+	var minField uint32
 	for r.HasNext() {
 		field, wireType, err := r.ReadTag()
 		if err != nil {

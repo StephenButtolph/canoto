@@ -2731,29 +2731,20 @@ func (c *UnknownEmptyV1) UnmarshalCanoto(bytes []byte) error {
 func (c *UnknownEmptyV1) UnmarshalCanotoFrom(r Reader) (UnmarshalResult, error) {
 	// Zero the struct before unmarshaling.
 	*c = UnknownEmptyV1{}
-	atomic.StoreUint64(&c.canotoData.size, uint64(len(r.B)))
 
-	if r.HasNext() {
-		if !r.AllowUnknownFields {
-			return UnmarshalResult{}, ErrUnknownField
+	var minField uint32
+	for r.HasNext() {
+		field, wireType, err := r.ReadTag()
+		if err != nil {
+			return UnmarshalResult{}, err
 		}
-
-		var minField uint32
-		for r.HasNext() {
-			field, wireType, err := r.ReadTag()
-			if err != nil {
-				return UnmarshalResult{}, err
-			}
-			if field < minField {
-				return UnmarshalResult{}, ErrInvalidFieldOrder
-			}
-			if err := r.SkipUnknownField(wireType); err != nil {
-				return UnmarshalResult{}, err
-			}
-			minField = field
+		if field < minField {
+			return UnmarshalResult{}, ErrInvalidFieldOrder
 		}
-		// Unknown fields were skipped, so the cache must be recalculated.
-		c.CacheCanoto()
+		if err := r.SkipUnknownField(wireType); err != nil {
+			return UnmarshalResult{}, err
+		}
+		minField = field // Unknown fields may be repeated.
 	}
 	return r.Result(), nil
 }
