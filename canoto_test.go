@@ -3333,29 +3333,6 @@ func BenchmarkSpec(b *testing.B) {
 	})
 }
 
-// BenchmarkCacheCanoto_RepeatedMessages caches a message with a repeated
-// message field of varying length.
-func BenchmarkCacheCanoto_RepeatedMessages(b *testing.B) {
-	for _, numFields := range []uint32{1, 16, 1024, 65536} {
-		spec := &Spec{
-			Name:   "Message",
-			Fields: make([]FieldType, numFields),
-		}
-		for i := range numFields {
-			spec.Fields[i] = FieldType{
-				FieldNumber: i + 1,
-				Name:        strconv.FormatUint(uint64(i), 10),
-				TypeUint:    SizeEnum64,
-			}
-		}
-		b.Run("numFields="+strconv.FormatUint(uint64(numFields), 10), func(b *testing.B) {
-			for b.Loop() {
-				spec.CacheCanoto()
-			}
-		})
-	}
-}
-
 // BenchmarkWideSpec marshals and unmarshals many small messages whose spec
 // contains many fields.
 func BenchmarkWideSpec(b *testing.B) {
