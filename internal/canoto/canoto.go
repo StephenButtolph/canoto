@@ -1978,8 +1978,8 @@ func (s *spec) unmarshal(r *Reader) (Any, error) {
 	return a, nil
 }
 
-// isZeroMessage returns true if f is a message field that is not a pointer
-// and value is its zero value.
+// isZeroMessage returns true if f is a value field whose message is empty, or a
+// fixed repeated value field whose messages are all empty.
 func (f *field) isZeroMessage(value any) bool {
 	if f.message == nil || f.pointer {
 		return false
