@@ -1411,9 +1411,10 @@ func (r *Reader) SkipBytes() error {
 // SkipUnknownField skips the value of a field that the message does not
 // define. The field's tag must already have been read.
 //
-// If [Reader.AllowUnknownFields] is false, [ErrUnknownField] is returned.
-func (r *Reader) SkipUnknownField(wireType WireType) error {
-	if !r.AllowUnknownFields {
+// If [Reader.AllowUnknownFields] is false, or field is 0, [ErrUnknownField] is
+// returned.
+func (r *Reader) SkipUnknownField(field uint32, wireType WireType) error {
+	if !r.AllowUnknownFields || field == 0 {
 		return ErrUnknownField
 	}
 	if err := r.skipField(wireType); err != nil {
@@ -1933,7 +1934,7 @@ func (s *spec) unmarshal(r *Reader) (Any, error) {
 
 		f, ok := s.fieldsByNumber[fieldNumber]
 		if !ok {
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(fieldNumber, wireType); err != nil {
 				return Any{}, err
 			}
 			// Unknown fields may be repeated.

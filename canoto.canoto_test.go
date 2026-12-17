@@ -2155,7 +2155,7 @@ func (c *SpecFuzzer) UnmarshalCanotoFrom(r Reader) (UnmarshalResult, error) {
 				return UnmarshalResult{}, ErrZeroValue
 			}
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -3541,7 +3541,7 @@ func (c *LargestFieldNumber[T1]) UnmarshalCanotoFrom(r Reader) (UnmarshalResult,
 				return UnmarshalResult{}, ErrZeroValue
 			}
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -3705,7 +3705,7 @@ func (c *SpecFuzzerPointer) UnmarshalCanotoFrom(r Reader) (UnmarshalResult, erro
 			}
 			r.ApplyResult(result)
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -3999,7 +3999,7 @@ func (c *OneOf) UnmarshalCanotoFrom(r Reader) (UnmarshalResult, error) {
 				return UnmarshalResult{}, ErrZeroValue
 			}
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.

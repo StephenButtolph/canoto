@@ -128,7 +128,7 @@ func (c *CustomFormat) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalRes
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return canoto.UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.

@@ -94,7 +94,7 @@ func (c *LargestFieldNumber[T1]) UnmarshalCanotoFrom(r canoto.Reader) (canoto.Un
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return canoto.UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -368,7 +368,7 @@ func (c *OneOf) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResult, er
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return canoto.UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -641,7 +641,7 @@ func (c *unexportedOneOf) UnmarshalCanotoFrom(r canoto.Reader) (canoto.Unmarshal
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return canoto.UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -873,7 +873,7 @@ func (c *ValueOneOf) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResul
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return canoto.UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -1129,7 +1129,7 @@ func (c *Node) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResult, err
 			}
 			r.ApplyResult(result)
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return canoto.UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -1345,7 +1345,7 @@ func (c *RecursiveA) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResul
 			}
 			r.ApplyResult(result)
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return canoto.UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -1532,7 +1532,7 @@ func (c *RecursiveB) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResul
 			}
 			r.ApplyResult(result)
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return canoto.UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -2011,7 +2011,7 @@ func (c *GenericField[T1, T2]) UnmarshalCanotoFrom(r canoto.Reader) (canoto.Unma
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return canoto.UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -2687,7 +2687,7 @@ func (c *NestedGenericField[T1, T2]) UnmarshalCanotoFrom(r canoto.Reader) (canot
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return canoto.UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -3161,7 +3161,7 @@ func (c *Embedded) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResult,
 			}
 			r.ApplyResult(result)
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return canoto.UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -3385,7 +3385,7 @@ func (c *A) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResult, error)
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return canoto.UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -3535,7 +3535,7 @@ func (c *A__B) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResult, err
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return canoto.UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -3685,7 +3685,7 @@ func (c *A__Pointer) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResul
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return canoto.UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -3879,7 +3879,7 @@ func (c *ImportedName[T1, T2]) UnmarshalCanotoFrom(r canoto.Reader) (canoto.Unma
 			}
 			r.ApplyResult(result)
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return canoto.UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -4064,7 +4064,7 @@ func (c *double) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResult, e
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return canoto.UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -4228,7 +4228,7 @@ func (c *message) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResult, 
 			}
 			r.ApplyResult(result)
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return canoto.UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -6337,7 +6337,7 @@ func (c *Scalars) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResult, 
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return canoto.UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -7704,7 +7704,7 @@ func (c *SpecUnusedZero) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalR
 				}
 			}
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return canoto.UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -7869,7 +7869,7 @@ func (c *EmptyMessage) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalRes
 		if field < minField {
 			return canoto.UnmarshalResult{}, canoto.ErrInvalidFieldOrder
 		}
-		if err := r.SkipUnknownField(wireType); err != nil {
+		if err := r.SkipUnknownField(field, wireType); err != nil {
 			return canoto.UnmarshalResult{}, err
 		}
 		minField = field // Unknown fields may be repeated.

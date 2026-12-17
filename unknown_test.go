@@ -321,6 +321,44 @@ func FuzzAllowUnknownFields_CodecMatchesGenerated(f *testing.F) {
 	})
 }
 
+// TestAllowUnknownFields_FieldZeroIsInvalid checks that field 0 is never
+// skipped.
+func TestAllowUnknownFields_FieldZeroIsInvalid(t *testing.T) {
+	tests := []struct {
+		name string
+		msg  Field
+	}{
+		{
+			name: "empty",
+			msg:  &UnknownEmpty{},
+		},
+		{
+			name: "normal",
+			msg:  &UnknownFieldsV1{},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			r := lenientReader(
+				[]byte{0x00, 0x01}, // Field 0 with a varint value of 1.
+			)
+
+			t.Run("generated", func(t *testing.T) {
+				_, err := test.msg.UnmarshalCanotoFrom(r)
+				require.ErrorIs(t, err, ErrUnknownField)
+			})
+			t.Run("codec", func(t *testing.T) {
+				codec, err := NewCodec(test.msg.DescribeCanoto())
+				require.NoError(t, err)
+
+				_, _, err = codec.Unmarshal(r)
+				require.ErrorIs(t, err, ErrUnknownField)
+			})
+
+		})
+	}
+}
+
 func BenchmarkAllowUnknownFields(b *testing.B) {
 	packed := &UnknownFieldsV2{
 		Leading:  1,

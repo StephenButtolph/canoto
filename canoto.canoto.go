@@ -155,7 +155,7 @@ func (c *Spec) UnmarshalCanotoFrom(r Reader) (UnmarshalResult, error) {
 				r.ApplyResult(result)
 			}
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -700,7 +700,7 @@ func (c *FieldType) UnmarshalCanotoFrom(r Reader) (UnmarshalResult, error) {
 				return UnmarshalResult{}, ErrZeroValue
 			}
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.

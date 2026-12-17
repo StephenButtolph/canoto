@@ -590,7 +590,7 @@ func (c *UnknownFieldsV1) UnmarshalCanotoFrom(r Reader) (UnmarshalResult, error)
 			}
 			atomic.StoreUint64(&c.canotoData.FixedRepeatedSize, length)
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -1757,7 +1757,7 @@ func (c *UnknownFieldsV2) UnmarshalCanotoFrom(r Reader) (UnmarshalResult, error)
 				return UnmarshalResult{}, ErrZeroValue
 			}
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -2312,7 +2312,7 @@ func (c *UnknownEmpty) UnmarshalCanotoFrom(r Reader) (UnmarshalResult, error) {
 		if field < minField {
 			return UnmarshalResult{}, ErrInvalidFieldOrder
 		}
-		if err := r.SkipUnknownField(wireType); err != nil {
+		if err := r.SkipUnknownField(field, wireType); err != nil {
 			return UnmarshalResult{}, err
 		}
 		minField = field // Unknown fields may be repeated.
@@ -2468,7 +2468,7 @@ func (c *UnknownLeafV1) UnmarshalCanotoFrom(r Reader) (UnmarshalResult, error) {
 			}
 			atomic.StoreUint64(&c.canotoData.CSize, length)
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
@@ -2687,7 +2687,7 @@ func (c *UnknownLeafV2) UnmarshalCanotoFrom(r Reader) (UnmarshalResult, error) {
 			}
 			atomic.StoreUint64(&c.canotoData.CSize, length)
 		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.

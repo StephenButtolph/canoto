@@ -765,7 +765,7 @@ func makeUnmarshalBody(m message, canotoSelector string) string {
 		if field < minField {
 			return ${canotoSelector}UnmarshalResult{}, ${canotoSelector}ErrInvalidFieldOrder
 		}
-		if err := r.SkipUnknownField(wireType); err != nil {
+		if err := r.SkipUnknownField(field, wireType); err != nil {
 			return ${canotoSelector}UnmarshalResult{}, err
 		}
 		minField = field // Unknown fields may be repeated.
@@ -787,7 +787,7 @@ func makeUnmarshalBody(m message, canotoSelector string) string {
 
 		switch field {
 ${unmarshal}		default:
-			if err := r.SkipUnknownField(wireType); err != nil {
+			if err := r.SkipUnknownField(field, wireType); err != nil {
 				return ${canotoSelector}UnmarshalResult{}, err
 			}
 			minField = field // Unknown fields may be repeated.
