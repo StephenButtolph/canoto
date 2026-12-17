@@ -2005,9 +2005,8 @@ func (f *field) isZeroMessage(value any) bool {
 	}
 }
 
-// countFields counts the fields in a message that are in known, treating the
-// entries of a repeated field as one field. Counting stops at the first
-// malformed field.
+// countFields counts the fields in a message, treating the entries of a
+// repeated field as one field. Counting stops at the first malformed field.
 //
 // Unknown fields are not counted because they are either skipped or cause
 // unmarshaling to fail, so they should not be charged for.
