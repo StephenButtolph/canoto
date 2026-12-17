@@ -51,15 +51,15 @@ const (
 // Versions of this library and of the generated code it supports.
 const (
 	// Version is the current version of the canoto library.
-	Version = "v1.0.1"
+	Version = "v1.1.0"
 
 	// MaxVersion is the maximum supported version for generated code. It is
 	// always the minor version of [Version].
-	MaxVersion = 0
+	MaxVersion = 1
 	// GenVersion is the library version required by generated code. It is
 	// incremented when generated code relies on new functionality in the
 	// library.
-	GenVersion = 0
+	GenVersion = 1
 	// MinVersion is the minimum supported version for generated code. It is
 	// incremented when the library drops support for old generated code.
 	MinVersion = 0
