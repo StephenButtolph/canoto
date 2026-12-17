@@ -94,12 +94,22 @@ func (c *LargestFieldNumber[T1]) UnmarshalCanotoFrom(r canoto.Reader) (canoto.Un
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			return canoto.UnmarshalResult{}, canoto.ErrUnknownField
+			if err := r.SkipUnknownField(field, wireType); err != nil {
+				return canoto.UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		c.CacheCanoto()
+	}
+	return result, nil
 }
 
 // CacheCanoto populates size and OneOf caches based on the current values in
@@ -358,12 +368,22 @@ func (c *OneOf) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResult, er
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			return canoto.UnmarshalResult{}, canoto.ErrUnknownField
+			if err := r.SkipUnknownField(field, wireType); err != nil {
+				return canoto.UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		c.CacheCanoto()
+	}
+	return result, nil
 }
 
 // CacheCanoto populates size and OneOf caches based on the current values in
@@ -621,12 +641,22 @@ func (c *unexportedOneOf) UnmarshalCanotoFrom(r canoto.Reader) (canoto.Unmarshal
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			return canoto.UnmarshalResult{}, canoto.ErrUnknownField
+			if err := r.SkipUnknownField(field, wireType); err != nil {
+				return canoto.UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		c.CacheCanoto()
+	}
+	return result, nil
 }
 
 // CacheCanoto populates size and OneOf caches based on the current values in
@@ -843,12 +873,22 @@ func (c *ValueOneOf) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResul
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			return canoto.UnmarshalResult{}, canoto.ErrUnknownField
+			if err := r.SkipUnknownField(field, wireType); err != nil {
+				return canoto.UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		c.recacheCanoto()
+	}
+	return result, nil
 }
 
 // CacheCanoto populates size and OneOf caches based on the current values in
@@ -857,6 +897,24 @@ func (c *ValueOneOf) CacheCanoto() {
 	var size uint64
 	var TypeOneOf uint32
 	(&c.Value).CacheCanoto()
+	if fieldSize := (&c.Value).SizeCanoto(); fieldSize != 0 {
+		size += uint64(len(canotoTag_ValueOneOf__Value)) + canoto.SizeUint(fieldSize) + fieldSize
+		TypeOneOf = canotoNumber_ValueOneOf__Value
+	}
+	if c.Int != 0 {
+		size += uint64(len(canotoTag_ValueOneOf__Int)) + canoto.SizeInt(c.Int)
+		TypeOneOf = canotoNumber_ValueOneOf__Int
+	}
+	canoto.CacheUint64(&c.canotoData.size, size)
+	canoto.CacheUint32(&c.canotoData.TypeOneOf, TypeOneOf)
+}
+
+// recacheCanoto populates size and OneOf caches based on the current values in
+// the struct, assuming that the caches of nested messages and of packed
+// repeated varints are correct.
+func (c *ValueOneOf) recacheCanoto() {
+	var size uint64
+	var TypeOneOf uint32
 	if fieldSize := (&c.Value).SizeCanoto(); fieldSize != 0 {
 		size += uint64(len(canotoTag_ValueOneOf__Value)) + canoto.SizeUint(fieldSize) + fieldSize
 		TypeOneOf = canotoNumber_ValueOneOf__Value
@@ -1071,12 +1129,22 @@ func (c *Node) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResult, err
 			}
 			r.ApplyResult(result)
 		default:
-			return canoto.UnmarshalResult{}, canoto.ErrUnknownField
+			if err := r.SkipUnknownField(field, wireType); err != nil {
+				return canoto.UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		c.recacheCanoto()
+	}
+	return result, nil
 }
 
 // CacheCanoto populates size and OneOf caches based on the current values in
@@ -1089,6 +1157,24 @@ func (c *Node) CacheCanoto() {
 	}
 	if c.Next != nil {
 		c.Next.CacheCanoto()
+		fieldSize := c.Next.SizeCanoto()
+		size += uint64(len(canotoTag_Node__Next)) + canoto.SizeUint(fieldSize) + fieldSize
+		OneOfOneOf = canotoNumber_Node__Next
+	}
+	canoto.CacheUint64(&c.canotoData.size, size)
+	canoto.CacheUint32(&c.canotoData.OneOfOneOf, OneOfOneOf)
+}
+
+// recacheCanoto populates size and OneOf caches based on the current values in
+// the struct, assuming that the caches of nested messages and of packed
+// repeated varints are correct.
+func (c *Node) recacheCanoto() {
+	var size uint64
+	var OneOfOneOf uint32
+	if c.Value != 0 {
+		size += uint64(len(canotoTag_Node__Value)) + canoto.SizeInt(c.Value)
+	}
+	if c.Next != nil {
 		fieldSize := c.Next.SizeCanoto()
 		size += uint64(len(canotoTag_Node__Next)) + canoto.SizeUint(fieldSize) + fieldSize
 		OneOfOneOf = canotoNumber_Node__Next
@@ -1259,12 +1345,22 @@ func (c *RecursiveA) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResul
 			}
 			r.ApplyResult(result)
 		default:
-			return canoto.UnmarshalResult{}, canoto.ErrUnknownField
+			if err := r.SkipUnknownField(field, wireType); err != nil {
+				return canoto.UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		c.recacheCanoto()
+	}
+	return result, nil
 }
 
 // CacheCanoto populates size and OneOf caches based on the current values in
@@ -1273,6 +1369,18 @@ func (c *RecursiveA) CacheCanoto() {
 	var size uint64
 	if c.Next != nil {
 		c.Next.CacheCanoto()
+		fieldSize := c.Next.SizeCanoto()
+		size += uint64(len(canotoTag_RecursiveA__Next)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	canoto.CacheUint64(&c.canotoData.size, size)
+}
+
+// recacheCanoto populates size and OneOf caches based on the current values in
+// the struct, assuming that the caches of nested messages and of packed
+// repeated varints are correct.
+func (c *RecursiveA) recacheCanoto() {
+	var size uint64
+	if c.Next != nil {
 		fieldSize := c.Next.SizeCanoto()
 		size += uint64(len(canotoTag_RecursiveA__Next)) + canoto.SizeUint(fieldSize) + fieldSize
 	}
@@ -1424,12 +1532,22 @@ func (c *RecursiveB) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResul
 			}
 			r.ApplyResult(result)
 		default:
-			return canoto.UnmarshalResult{}, canoto.ErrUnknownField
+			if err := r.SkipUnknownField(field, wireType); err != nil {
+				return canoto.UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		c.recacheCanoto()
+	}
+	return result, nil
 }
 
 // CacheCanoto populates size and OneOf caches based on the current values in
@@ -1438,6 +1556,18 @@ func (c *RecursiveB) CacheCanoto() {
 	var size uint64
 	if c.Next != nil {
 		c.Next.CacheCanoto()
+		fieldSize := c.Next.SizeCanoto()
+		size += uint64(len(canotoTag_RecursiveB__Next)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	canoto.CacheUint64(&c.canotoData.size, size)
+}
+
+// recacheCanoto populates size and OneOf caches based on the current values in
+// the struct, assuming that the caches of nested messages and of packed
+// repeated varints are correct.
+func (c *RecursiveB) recacheCanoto() {
+	var size uint64
+	if c.Next != nil {
 		fieldSize := c.Next.SizeCanoto()
 		size += uint64(len(canotoTag_RecursiveB__Next)) + canoto.SizeUint(fieldSize) + fieldSize
 	}
@@ -1881,12 +2011,22 @@ func (c *GenericField[T1, T2]) UnmarshalCanotoFrom(r canoto.Reader) (canoto.Unma
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			return canoto.UnmarshalResult{}, canoto.ErrUnknownField
+			if err := r.SkipUnknownField(field, wireType); err != nil {
+				return canoto.UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		c.recacheCanoto()
+	}
+	return result, nil
 }
 
 // CacheCanoto populates size and OneOf caches based on the current values in
@@ -1947,6 +2087,69 @@ func (c *GenericField[T1, T2]) CacheCanoto() {
 			var fieldSize uint64
 			if field[i] != nil {
 				T2(field[i]).CacheCanoto()
+				innerSize := T2(field[i]).SizeCanoto()
+				fieldSize = canoto.SizePointerPresenceTag + canoto.SizeUint(innerSize) + innerSize
+			}
+			totalSize += uint64(len(canotoTag_GenericField__FixedRepeatedPointer)) + canoto.SizeUint(fieldSize) + fieldSize
+		}
+		size += totalSize
+	}
+	canoto.CacheUint64(&c.canotoData.size, size)
+}
+
+// recacheCanoto populates size and OneOf caches based on the current values in
+// the struct, assuming that the caches of nested messages and of packed
+// repeated varints are correct.
+func (c *GenericField[T1, T2]) recacheCanoto() {
+	var size uint64
+	if fieldSize := T2(&c.Value).SizeCanoto(); fieldSize != 0 {
+		size += uint64(len(canotoTag_GenericField__Value)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	{
+		field := c.RepeatedValue
+		for i := range field {
+			fieldSize := T2(&field[i]).SizeCanoto()
+			size += uint64(len(canotoTag_GenericField__RepeatedValue)) + canoto.SizeUint(fieldSize) + fieldSize
+		}
+	}
+	{
+		var (
+			fieldSizeSum uint64
+			totalSize    uint64
+			field        = &c.FixedRepeatedValue
+		)
+		for i := range field {
+			fieldSize := T2(&field[i]).SizeCanoto()
+			fieldSizeSum += fieldSize
+			totalSize += uint64(len(canotoTag_GenericField__FixedRepeatedValue)) + canoto.SizeUint(fieldSize) + fieldSize
+		}
+		if fieldSizeSum != 0 {
+			size += totalSize
+		}
+	}
+	if c.Pointer != nil {
+		fieldSize := T2(c.Pointer).SizeCanoto()
+		size += uint64(len(canotoTag_GenericField__Pointer)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	{
+		field := c.RepeatedPointer
+		for i := range field {
+			var fieldSize uint64
+			if field[i] != nil {
+				innerSize := T2(field[i]).SizeCanoto()
+				fieldSize = canoto.SizePointerPresenceTag + canoto.SizeUint(innerSize) + innerSize
+			}
+			size += uint64(len(canotoTag_GenericField__RepeatedPointer)) + canoto.SizeUint(fieldSize) + fieldSize
+		}
+	}
+	if !canoto.IsZero(&c.FixedRepeatedPointer) {
+		var (
+			totalSize uint64
+			field     = &c.FixedRepeatedPointer
+		)
+		for i := range field {
+			var fieldSize uint64
+			if field[i] != nil {
 				innerSize := T2(field[i]).SizeCanoto()
 				fieldSize = canoto.SizePointerPresenceTag + canoto.SizeUint(innerSize) + innerSize
 			}
@@ -2484,12 +2687,22 @@ func (c *NestedGenericField[T1, T2]) UnmarshalCanotoFrom(r canoto.Reader) (canot
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			return canoto.UnmarshalResult{}, canoto.ErrUnknownField
+			if err := r.SkipUnknownField(field, wireType); err != nil {
+				return canoto.UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		c.recacheCanoto()
+	}
+	return result, nil
 }
 
 // CacheCanoto populates size and OneOf caches based on the current values in
@@ -2550,6 +2763,69 @@ func (c *NestedGenericField[T1, T2]) CacheCanoto() {
 			var fieldSize uint64
 			if field[i] != nil {
 				field[i].CacheCanoto()
+				innerSize := field[i].SizeCanoto()
+				fieldSize = canoto.SizePointerPresenceTag + canoto.SizeUint(innerSize) + innerSize
+			}
+			totalSize += uint64(len(canotoTag_NestedGenericField__FixedRepeatedPointer)) + canoto.SizeUint(fieldSize) + fieldSize
+		}
+		size += totalSize
+	}
+	canoto.CacheUint64(&c.canotoData.size, size)
+}
+
+// recacheCanoto populates size and OneOf caches based on the current values in
+// the struct, assuming that the caches of nested messages and of packed
+// repeated varints are correct.
+func (c *NestedGenericField[T1, T2]) recacheCanoto() {
+	var size uint64
+	if fieldSize := (&c.Value).SizeCanoto(); fieldSize != 0 {
+		size += uint64(len(canotoTag_NestedGenericField__Value)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	{
+		field := c.RepeatedValue
+		for i := range field {
+			fieldSize := (&field[i]).SizeCanoto()
+			size += uint64(len(canotoTag_NestedGenericField__RepeatedValue)) + canoto.SizeUint(fieldSize) + fieldSize
+		}
+	}
+	{
+		var (
+			fieldSizeSum uint64
+			totalSize    uint64
+			field        = &c.FixedRepeatedValue
+		)
+		for i := range field {
+			fieldSize := (&field[i]).SizeCanoto()
+			fieldSizeSum += fieldSize
+			totalSize += uint64(len(canotoTag_NestedGenericField__FixedRepeatedValue)) + canoto.SizeUint(fieldSize) + fieldSize
+		}
+		if fieldSizeSum != 0 {
+			size += totalSize
+		}
+	}
+	if c.Pointer != nil {
+		fieldSize := c.Pointer.SizeCanoto()
+		size += uint64(len(canotoTag_NestedGenericField__Pointer)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	{
+		field := c.RepeatedPointer
+		for i := range field {
+			var fieldSize uint64
+			if field[i] != nil {
+				innerSize := field[i].SizeCanoto()
+				fieldSize = canoto.SizePointerPresenceTag + canoto.SizeUint(innerSize) + innerSize
+			}
+			size += uint64(len(canotoTag_NestedGenericField__RepeatedPointer)) + canoto.SizeUint(fieldSize) + fieldSize
+		}
+	}
+	if !canoto.IsZero(&c.FixedRepeatedPointer) {
+		var (
+			totalSize uint64
+			field     = &c.FixedRepeatedPointer
+		)
+		for i := range field {
+			var fieldSize uint64
+			if field[i] != nil {
 				innerSize := field[i].SizeCanoto()
 				fieldSize = canoto.SizePointerPresenceTag + canoto.SizeUint(innerSize) + innerSize
 			}
@@ -2885,12 +3161,22 @@ func (c *Embedded) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResult,
 			}
 			r.ApplyResult(result)
 		default:
-			return canoto.UnmarshalResult{}, canoto.ErrUnknownField
+			if err := r.SkipUnknownField(field, wireType); err != nil {
+				return canoto.UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		c.recacheCanoto()
+	}
+	return result, nil
 }
 
 // CacheCanoto populates size and OneOf caches based on the current values in
@@ -2913,6 +3199,29 @@ func (c *Embedded) CacheCanoto() {
 	}
 	if c.Int != nil {
 		c.Int.CacheCanoto()
+		fieldSize := c.Int.SizeCanoto()
+		size += uint64(len(canotoTag_Embedded__Int)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	canoto.CacheUint64(&c.canotoData.size, size)
+}
+
+// recacheCanoto populates size and OneOf caches based on the current values in
+// the struct, assuming that the caches of nested messages and of packed
+// repeated varints are correct.
+func (c *Embedded) recacheCanoto() {
+	var size uint64
+	if fieldSize := (&c.OneOf).SizeCanoto(); fieldSize != 0 {
+		size += uint64(len(canotoTag_Embedded__OneOf)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if c.LargestFieldNumber != nil {
+		fieldSize := c.LargestFieldNumber.SizeCanoto()
+		size += uint64(len(canotoTag_Embedded__LargestFieldNumber)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if c.GenericField != nil {
+		fieldSize := c.GenericField.SizeCanoto()
+		size += uint64(len(canotoTag_Embedded__GenericField)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if c.Int != nil {
 		fieldSize := c.Int.SizeCanoto()
 		size += uint64(len(canotoTag_Embedded__Int)) + canoto.SizeUint(fieldSize) + fieldSize
 	}
@@ -3076,12 +3385,22 @@ func (c *A) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResult, error)
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			return canoto.UnmarshalResult{}, canoto.ErrUnknownField
+			if err := r.SkipUnknownField(field, wireType); err != nil {
+				return canoto.UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		c.CacheCanoto()
+	}
+	return result, nil
 }
 
 // CacheCanoto populates size and OneOf caches based on the current values in
@@ -3216,12 +3535,22 @@ func (c *A__B) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResult, err
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			return canoto.UnmarshalResult{}, canoto.ErrUnknownField
+			if err := r.SkipUnknownField(field, wireType); err != nil {
+				return canoto.UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		c.CacheCanoto()
+	}
+	return result, nil
 }
 
 // CacheCanoto populates size and OneOf caches based on the current values in
@@ -3356,12 +3685,22 @@ func (c *A__Pointer) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResul
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			return canoto.UnmarshalResult{}, canoto.ErrUnknownField
+			if err := r.SkipUnknownField(field, wireType); err != nil {
+				return canoto.UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		c.CacheCanoto()
+	}
+	return result, nil
 }
 
 // CacheCanoto populates size and OneOf caches based on the current values in
@@ -3540,12 +3879,22 @@ func (c *ImportedName[T1, T2]) UnmarshalCanotoFrom(r canoto.Reader) (canoto.Unma
 			}
 			r.ApplyResult(result)
 		default:
-			return canoto.UnmarshalResult{}, canoto.ErrUnknownField
+			if err := r.SkipUnknownField(field, wireType); err != nil {
+				return canoto.UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		c.recacheCanoto()
+	}
+	return result, nil
 }
 
 // CacheCanoto populates size and OneOf caches based on the current values in
@@ -3557,6 +3906,20 @@ func (c *ImportedName[T1, T2]) CacheCanoto() {
 		size += uint64(len(canotoTag_ImportedName__A)) + canoto.SizeUint(fieldSize) + fieldSize
 	}
 	(&c.V).CacheCanoto()
+	if fieldSize := (&c.V).SizeCanoto(); fieldSize != 0 {
+		size += uint64(len(canotoTag_ImportedName__V)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	canoto.CacheUint64(&c.canotoData.size, size)
+}
+
+// recacheCanoto populates size and OneOf caches based on the current values in
+// the struct, assuming that the caches of nested messages and of packed
+// repeated varints are correct.
+func (c *ImportedName[T1, T2]) recacheCanoto() {
+	var size uint64
+	if fieldSize := (&c.A).SizeCanoto(); fieldSize != 0 {
+		size += uint64(len(canotoTag_ImportedName__A)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
 	if fieldSize := (&c.V).SizeCanoto(); fieldSize != 0 {
 		size += uint64(len(canotoTag_ImportedName__V)) + canoto.SizeUint(fieldSize) + fieldSize
 	}
@@ -3701,12 +4064,22 @@ func (c *double) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResult, e
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			return canoto.UnmarshalResult{}, canoto.ErrUnknownField
+			if err := r.SkipUnknownField(field, wireType); err != nil {
+				return canoto.UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		c.CacheCanoto()
+	}
+	return result, nil
 }
 
 // CacheCanoto populates size and OneOf caches based on the current values in
@@ -3855,12 +4228,22 @@ func (c *message) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResult, 
 			}
 			r.ApplyResult(result)
 		default:
-			return canoto.UnmarshalResult{}, canoto.ErrUnknownField
+			if err := r.SkipUnknownField(field, wireType); err != nil {
+				return canoto.UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		c.recacheCanoto()
+	}
+	return result, nil
 }
 
 // CacheCanoto populates size and OneOf caches based on the current values in
@@ -3868,6 +4251,17 @@ func (c *message) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResult, 
 func (c *message) CacheCanoto() {
 	var size uint64
 	(&c.D).CacheCanoto()
+	if fieldSize := (&c.D).SizeCanoto(); fieldSize != 0 {
+		size += uint64(len(canotoTag_message__D)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	canoto.CacheUint64(&c.canotoData.size, size)
+}
+
+// recacheCanoto populates size and OneOf caches based on the current values in
+// the struct, assuming that the caches of nested messages and of packed
+// repeated varints are correct.
+func (c *message) recacheCanoto() {
+	var size uint64
 	if fieldSize := (&c.D).SizeCanoto(); fieldSize != 0 {
 		size += uint64(len(canotoTag_message__D)) + canoto.SizeUint(fieldSize) + fieldSize
 	}
@@ -5943,12 +6337,22 @@ func (c *Scalars) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResult, 
 				return canoto.UnmarshalResult{}, canoto.ErrZeroValue
 			}
 		default:
-			return canoto.UnmarshalResult{}, canoto.ErrUnknownField
+			if err := r.SkipUnknownField(field, wireType); err != nil {
+				return canoto.UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		c.recacheCanoto()
+	}
+	return result, nil
 }
 
 // CacheCanoto populates size and OneOf caches based on the current values in
@@ -6319,6 +6723,292 @@ func (c *Scalars) CacheCanoto() {
 			var fieldSize uint64
 			if field[i] != nil {
 				field[i].CacheCanoto()
+				innerSize := field[i].SizeCanoto()
+				fieldSize = canoto.SizePointerPresenceTag + canoto.SizeUint(innerSize) + innerSize
+			}
+			totalSize += uint64(len(canotoTag_Scalars__FixedRepeatedPointer)) + canoto.SizeUint(fieldSize) + fieldSize
+		}
+		size += totalSize
+	}
+	canoto.CacheUint64(&c.canotoData.size, size)
+}
+
+// recacheCanoto populates size and OneOf caches based on the current values in
+// the struct, assuming that the caches of nested messages and of packed
+// repeated varints are correct.
+func (c *Scalars) recacheCanoto() {
+	var size uint64
+	if c.Int8 != 0 {
+		size += uint64(len(canotoTag_Scalars__Int8)) + canoto.SizeInt(c.Int8)
+	}
+	if c.Int16 != 0 {
+		size += uint64(len(canotoTag_Scalars__Int16)) + canoto.SizeInt(c.Int16)
+	}
+	if c.Int32 != 0 {
+		size += uint64(len(canotoTag_Scalars__Int32)) + canoto.SizeInt(c.Int32)
+	}
+	if c.Int64 != 0 {
+		size += uint64(len(canotoTag_Scalars__Int64)) + canoto.SizeInt(c.Int64)
+	}
+	if c.Uint8 != 0 {
+		size += uint64(len(canotoTag_Scalars__Uint8)) + canoto.SizeUint(c.Uint8)
+	}
+	if c.Uint16 != 0 {
+		size += uint64(len(canotoTag_Scalars__Uint16)) + canoto.SizeUint(c.Uint16)
+	}
+	if c.Uint32 != 0 {
+		size += uint64(len(canotoTag_Scalars__Uint32)) + canoto.SizeUint(c.Uint32)
+	}
+	if c.Uint64 != 0 {
+		size += uint64(len(canotoTag_Scalars__Uint64)) + canoto.SizeUint(c.Uint64)
+	}
+	if c.Sfixed32 != 0 {
+		size += uint64(len(canotoTag_Scalars__Sfixed32)) + canoto.SizeFint32
+	}
+	if c.Fixed32 != 0 {
+		size += uint64(len(canotoTag_Scalars__Fixed32)) + canoto.SizeFint32
+	}
+	if c.Sfixed64 != 0 {
+		size += uint64(len(canotoTag_Scalars__Sfixed64)) + canoto.SizeFint64
+	}
+	if c.Fixed64 != 0 {
+		size += uint64(len(canotoTag_Scalars__Fixed64)) + canoto.SizeFint64
+	}
+	if c.Bool == true {
+		size += uint64(len(canotoTag_Scalars__Bool)) + canoto.SizeBool
+	}
+	if len(c.String) != 0 {
+		size += uint64(len(canotoTag_Scalars__String)) + canoto.SizeBytes(c.String)
+	}
+	if len(c.Bytes) != 0 {
+		size += uint64(len(canotoTag_Scalars__Bytes)) + canoto.SizeBytes(c.Bytes)
+	}
+	if fieldSize := (&c.LargestFieldNumber).SizeCanoto(); fieldSize != 0 {
+		size += uint64(len(canotoTag_Scalars__LargestFieldNumber)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.RepeatedInt8Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_Scalars__RepeatedInt8)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.RepeatedInt16Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_Scalars__RepeatedInt16)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.RepeatedInt32Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_Scalars__RepeatedInt32)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.RepeatedInt64Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_Scalars__RepeatedInt64)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.RepeatedUint8Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_Scalars__RepeatedUint8)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.RepeatedUint16Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_Scalars__RepeatedUint16)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.RepeatedUint32Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_Scalars__RepeatedUint32)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.RepeatedUint64Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_Scalars__RepeatedUint64)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if num := uint64(len(c.RepeatedSfixed32)); num != 0 {
+		fieldSize := num * canoto.SizeFint32
+		size += uint64(len(canotoTag_Scalars__RepeatedSfixed32)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if num := uint64(len(c.RepeatedFixed32)); num != 0 {
+		fieldSize := num * canoto.SizeFint32
+		size += uint64(len(canotoTag_Scalars__RepeatedFixed32)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if num := uint64(len(c.RepeatedSfixed64)); num != 0 {
+		fieldSize := num * canoto.SizeFint64
+		size += uint64(len(canotoTag_Scalars__RepeatedSfixed64)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if num := uint64(len(c.RepeatedFixed64)); num != 0 {
+		fieldSize := num * canoto.SizeFint64
+		size += uint64(len(canotoTag_Scalars__RepeatedFixed64)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if num := uint64(len(c.RepeatedBool)); num != 0 {
+		fieldSize := num * canoto.SizeBool
+		size += uint64(len(canotoTag_Scalars__RepeatedBool)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	for _, v := range c.RepeatedString {
+		size += uint64(len(canotoTag_Scalars__RepeatedString)) + canoto.SizeBytes(v)
+	}
+	for _, v := range c.RepeatedBytes {
+		size += uint64(len(canotoTag_Scalars__RepeatedBytes)) + canoto.SizeBytes(v)
+	}
+	{
+		field := c.RepeatedLargestFieldNumber
+		for i := range field {
+			fieldSize := (&field[i]).SizeCanoto()
+			size += uint64(len(canotoTag_Scalars__RepeatedLargestFieldNumber)) + canoto.SizeUint(fieldSize) + fieldSize
+		}
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.FixedRepeatedInt8Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_Scalars__FixedRepeatedInt8)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.FixedRepeatedInt16Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_Scalars__FixedRepeatedInt16)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.FixedRepeatedInt32Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_Scalars__FixedRepeatedInt32)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.FixedRepeatedInt64Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_Scalars__FixedRepeatedInt64)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.FixedRepeatedUint8Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_Scalars__FixedRepeatedUint8)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.FixedRepeatedUint16Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_Scalars__FixedRepeatedUint16)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.FixedRepeatedUint32Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_Scalars__FixedRepeatedUint32)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.FixedRepeatedUint64Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_Scalars__FixedRepeatedUint64)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if !canoto.IsZero(&c.FixedRepeatedSfixed32) {
+		const fieldSize = uint64(len(c.FixedRepeatedSfixed32)) * canoto.SizeFint32
+		size += uint64(len(canotoTag_Scalars__FixedRepeatedSfixed32)) + fieldSize + canoto.SizeUint(fieldSize)
+	}
+	if !canoto.IsZero(&c.FixedRepeatedFixed32) {
+		const fieldSize = uint64(len(c.FixedRepeatedFixed32)) * canoto.SizeFint32
+		size += uint64(len(canotoTag_Scalars__FixedRepeatedFixed32)) + fieldSize + canoto.SizeUint(fieldSize)
+	}
+	if !canoto.IsZero(&c.FixedRepeatedSfixed64) {
+		const fieldSize = uint64(len(c.FixedRepeatedSfixed64)) * canoto.SizeFint64
+		size += uint64(len(canotoTag_Scalars__FixedRepeatedSfixed64)) + fieldSize + canoto.SizeUint(fieldSize)
+	}
+	if !canoto.IsZero(&c.FixedRepeatedFixed64) {
+		const fieldSize = uint64(len(c.FixedRepeatedFixed64)) * canoto.SizeFint64
+		size += uint64(len(canotoTag_Scalars__FixedRepeatedFixed64)) + fieldSize + canoto.SizeUint(fieldSize)
+	}
+	if !canoto.IsZero(&c.FixedRepeatedBool) {
+		const fieldSize = uint64(len(c.FixedRepeatedBool)) * canoto.SizeBool
+		size += uint64(len(canotoTag_Scalars__FixedRepeatedBool)) + fieldSize + canoto.SizeUint(fieldSize)
+	}
+	if !canoto.IsZero(&c.FixedRepeatedString) {
+		for _, v := range &c.FixedRepeatedString {
+			size += uint64(len(canotoTag_Scalars__FixedRepeatedString)) + canoto.SizeBytes(v)
+		}
+	}
+	{
+		const length = len(c.FixedBytes)
+		if c.FixedBytes != [length]byte{} {
+			size += uint64(len(canotoTag_Scalars__FixedBytes)) + canoto.SizeBytes((&c.FixedBytes)[:])
+		}
+	}
+	if num := uint64(len(c.RepeatedFixedBytes)); num != 0 {
+		fieldSize := uint64(len(canotoTag_Scalars__RepeatedFixedBytes)) + canoto.SizeBytes((&c.RepeatedFixedBytes[0])[:])
+		size += num * fieldSize
+	}
+	{
+		isZero := true
+		for _, v := range c.FixedRepeatedBytes {
+			if len(v) != 0 {
+				isZero = false
+				break
+			}
+		}
+		if !isZero {
+			for _, v := range c.FixedRepeatedBytes {
+				size += uint64(len(canotoTag_Scalars__FixedRepeatedBytes)) + canoto.SizeBytes(v)
+			}
+		}
+	}
+	if !canoto.IsZero(&c.FixedRepeatedFixedBytes) {
+		num := uint64(len(c.FixedRepeatedFixedBytes))
+		fieldSize := uint64(len(canotoTag_Scalars__FixedRepeatedFixedBytes)) + canoto.SizeBytes((&c.FixedRepeatedFixedBytes[0])[:])
+		size += num * fieldSize
+	}
+	{
+		var (
+			fieldSizeSum uint64
+			totalSize    uint64
+			field        = &c.FixedRepeatedLargestFieldNumber
+		)
+		for i := range field {
+			fieldSize := (&field[i]).SizeCanoto()
+			fieldSizeSum += fieldSize
+			totalSize += uint64(len(canotoTag_Scalars__FixedRepeatedLargestFieldNumber)) + canoto.SizeUint(fieldSize) + fieldSize
+		}
+		if fieldSizeSum != 0 {
+			size += totalSize
+		}
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.ConstRepeatedUint64Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_Scalars__ConstRepeatedUint64)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := (&c.CustomType).SizeCanoto(); fieldSize != 0 {
+		size += uint64(len(canotoTag_Scalars__CustomType)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if c.CustomUint32 != 0 {
+		size += uint64(len(canotoTag_Scalars__CustomUint32)) + canoto.SizeFint32
+	}
+	if len(c.CustomString) != 0 {
+		size += uint64(len(canotoTag_Scalars__CustomString)) + canoto.SizeBytes(c.CustomString)
+	}
+	if len(c.CustomBytes) != 0 {
+		size += uint64(len(canotoTag_Scalars__CustomBytes)) + canoto.SizeBytes(c.CustomBytes)
+	}
+	{
+		const length = len(c.CustomFixedBytes)
+		if c.CustomFixedBytes != [length]byte{} {
+			size += uint64(len(canotoTag_Scalars__CustomFixedBytes)) + canoto.SizeBytes((&c.CustomFixedBytes)[:])
+		}
+	}
+	for _, v := range c.CustomRepeatedBytes {
+		size += uint64(len(canotoTag_Scalars__CustomRepeatedBytes)) + canoto.SizeBytes(v)
+	}
+	if num := uint64(len(c.CustomRepeatedFixedBytes)); num != 0 {
+		fieldSize := uint64(len(canotoTag_Scalars__CustomRepeatedFixedBytes)) + canoto.SizeBytes((&c.CustomRepeatedFixedBytes[0])[:])
+		size += num * fieldSize
+	}
+	{
+		isZero := true
+		for _, v := range c.CustomFixedRepeatedBytes {
+			if len(v) != 0 {
+				isZero = false
+				break
+			}
+		}
+		if !isZero {
+			for _, v := range c.CustomFixedRepeatedBytes {
+				size += uint64(len(canotoTag_Scalars__CustomFixedRepeatedBytes)) + canoto.SizeBytes(v)
+			}
+		}
+	}
+	if !canoto.IsZero(&c.CustomFixedRepeatedFixedBytes) {
+		num := uint64(len(c.CustomFixedRepeatedFixedBytes))
+		fieldSize := uint64(len(canotoTag_Scalars__CustomFixedRepeatedFixedBytes)) + canoto.SizeBytes((&c.CustomFixedRepeatedFixedBytes[0])[:])
+		size += num * fieldSize
+	}
+	if fieldSize := (&c.OneOf).SizeCanoto(); fieldSize != 0 {
+		size += uint64(len(canotoTag_Scalars__OneOf)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	if c.Pointer != nil {
+		fieldSize := c.Pointer.SizeCanoto()
+		size += uint64(len(canotoTag_Scalars__Pointer)) + canoto.SizeUint(fieldSize) + fieldSize
+	}
+	{
+		field := c.RepeatedPointer
+		for i := range field {
+			var fieldSize uint64
+			if field[i] != nil {
+				innerSize := field[i].SizeCanoto()
+				fieldSize = canoto.SizePointerPresenceTag + canoto.SizeUint(innerSize) + innerSize
+			}
+			size += uint64(len(canotoTag_Scalars__RepeatedPointer)) + canoto.SizeUint(fieldSize) + fieldSize
+		}
+	}
+	if !canoto.IsZero(&c.FixedRepeatedPointer) {
+		var (
+			totalSize uint64
+			field     = &c.FixedRepeatedPointer
+		)
+		for i := range field {
+			var fieldSize uint64
+			if field[i] != nil {
 				innerSize := field[i].SizeCanoto()
 				fieldSize = canoto.SizePointerPresenceTag + canoto.SizeUint(innerSize) + innerSize
 			}
@@ -7014,12 +7704,22 @@ func (c *SpecUnusedZero) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalR
 				}
 			}
 		default:
-			return canoto.UnmarshalResult{}, canoto.ErrUnknownField
+			if err := r.SkipUnknownField(field, wireType); err != nil {
+				return canoto.UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		c.CacheCanoto()
+	}
+	return result, nil
 }
 
 // CacheCanoto populates size and OneOf caches based on the current values in
@@ -7159,10 +7859,20 @@ func (c *EmptyMessage) UnmarshalCanoto(bytes []byte) error {
 func (c *EmptyMessage) UnmarshalCanotoFrom(r canoto.Reader) (canoto.UnmarshalResult, error) {
 	// Zero the struct before unmarshaling.
 	*c = EmptyMessage{}
-	atomic.StoreUint64(&c.canotoData.size, uint64(len(r.B)))
 
-	if r.HasNext() {
-		return canoto.UnmarshalResult{}, canoto.ErrUnknownField
+	var minField uint32
+	for r.HasNext() {
+		field, wireType, err := r.ReadTag()
+		if err != nil {
+			return canoto.UnmarshalResult{}, err
+		}
+		if field < minField {
+			return canoto.UnmarshalResult{}, canoto.ErrInvalidFieldOrder
+		}
+		if err := r.SkipUnknownField(field, wireType); err != nil {
+			return canoto.UnmarshalResult{}, err
+		}
+		minField = field // Unknown fields may be repeated.
 	}
 	return r.Result(), nil
 }

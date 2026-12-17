@@ -2155,12 +2155,22 @@ func (c *SpecFuzzer) UnmarshalCanotoFrom(r Reader) (UnmarshalResult, error) {
 				return UnmarshalResult{}, ErrZeroValue
 			}
 		default:
-			return UnmarshalResult{}, ErrUnknownField
+			if err := r.SkipUnknownField(field, wireType); err != nil {
+				return UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		c.recacheCanoto()
+	}
+	return result, nil
 }
 
 // CacheCanoto populates size and OneOf caches based on the current values in
@@ -2573,6 +2583,332 @@ func (c *SpecFuzzer) CacheCanoto() {
 			var fieldSize uint64
 			if field[i] != nil {
 				field[i].CacheCanoto()
+				innerSize := field[i].SizeCanoto()
+				fieldSize = SizePointerPresenceTag + SizeUint(innerSize) + innerSize
+			}
+			totalSize += uint64(len(canotoTag_SpecFuzzer__FixedRepeatedValueRecursive)) + SizeUint(fieldSize) + fieldSize
+		}
+		size += totalSize
+	}
+	CacheUint64(&c.canotoData.size, size)
+}
+
+// recacheCanoto populates size and OneOf caches based on the current values in
+// the struct, assuming that the caches of nested messages and of packed
+// repeated varints are correct.
+func (c *SpecFuzzer) recacheCanoto() {
+	var size uint64
+	if c.Int8 != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__Int8)) + SizeInt(c.Int8)
+	}
+	if c.Int16 != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__Int16)) + SizeInt(c.Int16)
+	}
+	if c.Int32 != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__Int32)) + SizeInt(c.Int32)
+	}
+	if c.Int64 != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__Int64)) + SizeInt(c.Int64)
+	}
+	if c.Uint8 != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__Uint8)) + SizeUint(c.Uint8)
+	}
+	if c.Uint16 != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__Uint16)) + SizeUint(c.Uint16)
+	}
+	if c.Uint32 != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__Uint32)) + SizeUint(c.Uint32)
+	}
+	if c.Uint64 != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__Uint64)) + SizeUint(c.Uint64)
+	}
+	if c.Sfixed32 != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__Sfixed32)) + SizeFint32
+	}
+	if c.Fixed32 != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__Fixed32)) + SizeFint32
+	}
+	if c.Sfixed64 != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__Sfixed64)) + SizeFint64
+	}
+	if c.Fixed64 != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__Fixed64)) + SizeFint64
+	}
+	if c.Bool == true {
+		size += uint64(len(canotoTag_SpecFuzzer__Bool)) + SizeBool
+	}
+	if len(c.String) != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__String)) + SizeBytes(c.String)
+	}
+	if len(c.Bytes) != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__Bytes)) + SizeBytes(c.Bytes)
+	}
+	{
+		const length = len(c.FixedBytes)
+		if c.FixedBytes != [length]byte{} {
+			size += uint64(len(canotoTag_SpecFuzzer__FixedBytes)) + SizeBytes((&c.FixedBytes)[:])
+		}
+	}
+	if fieldSize := (&c.Value).SizeCanoto(); fieldSize != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__Value)) + SizeUint(fieldSize) + fieldSize
+	}
+	if c.Pointer != nil {
+		fieldSize := c.Pointer.SizeCanoto()
+		size += uint64(len(canotoTag_SpecFuzzer__Pointer)) + SizeUint(fieldSize) + fieldSize
+	}
+	if c.OneOf != nil {
+		fieldSize := c.OneOf.SizeCanoto()
+		size += uint64(len(canotoTag_SpecFuzzer__OneOf)) + SizeUint(fieldSize) + fieldSize
+	}
+	if c.Recursive != nil {
+		fieldSize := c.Recursive.SizeCanoto()
+		size += uint64(len(canotoTag_SpecFuzzer__Recursive)) + SizeUint(fieldSize) + fieldSize
+	}
+	if c.ValueRecursive != nil {
+		fieldSize := c.ValueRecursive.SizeCanoto()
+		size += uint64(len(canotoTag_SpecFuzzer__ValueRecursive)) + SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.RepeatedInt8Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__RepeatedInt8)) + SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.RepeatedInt16Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__RepeatedInt16)) + SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.RepeatedInt32Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__RepeatedInt32)) + SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.RepeatedInt64Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__RepeatedInt64)) + SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.RepeatedUint8Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__RepeatedUint8)) + SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.RepeatedUint16Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__RepeatedUint16)) + SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.RepeatedUint32Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__RepeatedUint32)) + SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.RepeatedUint64Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__RepeatedUint64)) + SizeUint(fieldSize) + fieldSize
+	}
+	if num := uint64(len(c.RepeatedSfixed32)); num != 0 {
+		fieldSize := num * SizeFint32
+		size += uint64(len(canotoTag_SpecFuzzer__RepeatedSfixed32)) + SizeUint(fieldSize) + fieldSize
+	}
+	if num := uint64(len(c.RepeatedFixed32)); num != 0 {
+		fieldSize := num * SizeFint32
+		size += uint64(len(canotoTag_SpecFuzzer__RepeatedFixed32)) + SizeUint(fieldSize) + fieldSize
+	}
+	if num := uint64(len(c.RepeatedSfixed64)); num != 0 {
+		fieldSize := num * SizeFint64
+		size += uint64(len(canotoTag_SpecFuzzer__RepeatedSfixed64)) + SizeUint(fieldSize) + fieldSize
+	}
+	if num := uint64(len(c.RepeatedFixed64)); num != 0 {
+		fieldSize := num * SizeFint64
+		size += uint64(len(canotoTag_SpecFuzzer__RepeatedFixed64)) + SizeUint(fieldSize) + fieldSize
+	}
+	if num := uint64(len(c.RepeatedBool)); num != 0 {
+		fieldSize := num * SizeBool
+		size += uint64(len(canotoTag_SpecFuzzer__RepeatedBool)) + SizeUint(fieldSize) + fieldSize
+	}
+	for _, v := range c.RepeatedString {
+		size += uint64(len(canotoTag_SpecFuzzer__RepeatedString)) + SizeBytes(v)
+	}
+	for _, v := range c.RepeatedBytes {
+		size += uint64(len(canotoTag_SpecFuzzer__RepeatedBytes)) + SizeBytes(v)
+	}
+	if num := uint64(len(c.RepeatedFixedBytes)); num != 0 {
+		fieldSize := uint64(len(canotoTag_SpecFuzzer__RepeatedFixedBytes)) + SizeBytes((&c.RepeatedFixedBytes[0])[:])
+		size += num * fieldSize
+	}
+	{
+		field := c.RepeatedValue
+		for i := range field {
+			fieldSize := (&field[i]).SizeCanoto()
+			size += uint64(len(canotoTag_SpecFuzzer__RepeatedValue)) + SizeUint(fieldSize) + fieldSize
+		}
+	}
+	{
+		field := c.RepeatedPointer
+		for i := range field {
+			var fieldSize uint64
+			if field[i] != nil {
+				innerSize := field[i].SizeCanoto()
+				fieldSize = SizePointerPresenceTag + SizeUint(innerSize) + innerSize
+			}
+			size += uint64(len(canotoTag_SpecFuzzer__RepeatedPointer)) + SizeUint(fieldSize) + fieldSize
+		}
+	}
+	{
+		field := c.RepeatedOneOf
+		for i := range field {
+			var fieldSize uint64
+			if field[i] != nil {
+				innerSize := field[i].SizeCanoto()
+				fieldSize = SizePointerPresenceTag + SizeUint(innerSize) + innerSize
+			}
+			size += uint64(len(canotoTag_SpecFuzzer__RepeatedOneOf)) + SizeUint(fieldSize) + fieldSize
+		}
+	}
+	{
+		field := c.RepeatedRecursive
+		for i := range field {
+			var fieldSize uint64
+			if field[i] != nil {
+				innerSize := field[i].SizeCanoto()
+				fieldSize = SizePointerPresenceTag + SizeUint(innerSize) + innerSize
+			}
+			size += uint64(len(canotoTag_SpecFuzzer__RepeatedRecursive)) + SizeUint(fieldSize) + fieldSize
+		}
+	}
+	{
+		field := c.RepeatedValueRecursive
+		for i := range field {
+			var fieldSize uint64
+			if field[i] != nil {
+				innerSize := field[i].SizeCanoto()
+				fieldSize = SizePointerPresenceTag + SizeUint(innerSize) + innerSize
+			}
+			size += uint64(len(canotoTag_SpecFuzzer__RepeatedValueRecursive)) + SizeUint(fieldSize) + fieldSize
+		}
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.FixedRepeatedInt8Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__FixedRepeatedInt8)) + SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.FixedRepeatedInt16Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__FixedRepeatedInt16)) + SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.FixedRepeatedInt32Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__FixedRepeatedInt32)) + SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.FixedRepeatedInt64Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__FixedRepeatedInt64)) + SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.FixedRepeatedUint8Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__FixedRepeatedUint8)) + SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.FixedRepeatedUint16Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__FixedRepeatedUint16)) + SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.FixedRepeatedUint32Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__FixedRepeatedUint32)) + SizeUint(fieldSize) + fieldSize
+	}
+	if fieldSize := atomic.LoadUint64(&c.canotoData.FixedRepeatedUint64Size); fieldSize != 0 {
+		size += uint64(len(canotoTag_SpecFuzzer__FixedRepeatedUint64)) + SizeUint(fieldSize) + fieldSize
+	}
+	if !IsZero(&c.FixedRepeatedSfixed32) {
+		const fieldSize = uint64(len(c.FixedRepeatedSfixed32)) * SizeFint32
+		size += uint64(len(canotoTag_SpecFuzzer__FixedRepeatedSfixed32)) + fieldSize + SizeUint(fieldSize)
+	}
+	if !IsZero(&c.FixedRepeatedFixed32) {
+		const fieldSize = uint64(len(c.FixedRepeatedFixed32)) * SizeFint32
+		size += uint64(len(canotoTag_SpecFuzzer__FixedRepeatedFixed32)) + fieldSize + SizeUint(fieldSize)
+	}
+	if !IsZero(&c.FixedRepeatedSfixed64) {
+		const fieldSize = uint64(len(c.FixedRepeatedSfixed64)) * SizeFint64
+		size += uint64(len(canotoTag_SpecFuzzer__FixedRepeatedSfixed64)) + fieldSize + SizeUint(fieldSize)
+	}
+	if !IsZero(&c.FixedRepeatedFixed64) {
+		const fieldSize = uint64(len(c.FixedRepeatedFixed64)) * SizeFint64
+		size += uint64(len(canotoTag_SpecFuzzer__FixedRepeatedFixed64)) + fieldSize + SizeUint(fieldSize)
+	}
+	if !IsZero(&c.FixedRepeatedBool) {
+		const fieldSize = uint64(len(c.FixedRepeatedBool)) * SizeBool
+		size += uint64(len(canotoTag_SpecFuzzer__FixedRepeatedBool)) + fieldSize + SizeUint(fieldSize)
+	}
+	if !IsZero(&c.FixedRepeatedString) {
+		for _, v := range &c.FixedRepeatedString {
+			size += uint64(len(canotoTag_SpecFuzzer__FixedRepeatedString)) + SizeBytes(v)
+		}
+	}
+	{
+		isZero := true
+		for _, v := range c.FixedRepeatedBytes {
+			if len(v) != 0 {
+				isZero = false
+				break
+			}
+		}
+		if !isZero {
+			for _, v := range c.FixedRepeatedBytes {
+				size += uint64(len(canotoTag_SpecFuzzer__FixedRepeatedBytes)) + SizeBytes(v)
+			}
+		}
+	}
+	if !IsZero(&c.FixedRepeatedFixedBytes) {
+		num := uint64(len(c.FixedRepeatedFixedBytes))
+		fieldSize := uint64(len(canotoTag_SpecFuzzer__FixedRepeatedFixedBytes)) + SizeBytes((&c.FixedRepeatedFixedBytes[0])[:])
+		size += num * fieldSize
+	}
+	{
+		var (
+			fieldSizeSum uint64
+			totalSize    uint64
+			field        = &c.FixedRepeatedValue
+		)
+		for i := range field {
+			fieldSize := (&field[i]).SizeCanoto()
+			fieldSizeSum += fieldSize
+			totalSize += uint64(len(canotoTag_SpecFuzzer__FixedRepeatedValue)) + SizeUint(fieldSize) + fieldSize
+		}
+		if fieldSizeSum != 0 {
+			size += totalSize
+		}
+	}
+	if !IsZero(&c.FixedRepeatedPointer) {
+		var (
+			totalSize uint64
+			field     = &c.FixedRepeatedPointer
+		)
+		for i := range field {
+			var fieldSize uint64
+			if field[i] != nil {
+				innerSize := field[i].SizeCanoto()
+				fieldSize = SizePointerPresenceTag + SizeUint(innerSize) + innerSize
+			}
+			totalSize += uint64(len(canotoTag_SpecFuzzer__FixedRepeatedPointer)) + SizeUint(fieldSize) + fieldSize
+		}
+		size += totalSize
+	}
+	if !IsZero(&c.FixedRepeatedOneOf) {
+		var (
+			totalSize uint64
+			field     = &c.FixedRepeatedOneOf
+		)
+		for i := range field {
+			var fieldSize uint64
+			if field[i] != nil {
+				innerSize := field[i].SizeCanoto()
+				fieldSize = SizePointerPresenceTag + SizeUint(innerSize) + innerSize
+			}
+			totalSize += uint64(len(canotoTag_SpecFuzzer__FixedRepeatedOneOf)) + SizeUint(fieldSize) + fieldSize
+		}
+		size += totalSize
+	}
+	if !IsZero(&c.FixedRepeatedRecursive) {
+		var (
+			totalSize uint64
+			field     = &c.FixedRepeatedRecursive
+		)
+		for i := range field {
+			var fieldSize uint64
+			if field[i] != nil {
+				innerSize := field[i].SizeCanoto()
+				fieldSize = SizePointerPresenceTag + SizeUint(innerSize) + innerSize
+			}
+			totalSize += uint64(len(canotoTag_SpecFuzzer__FixedRepeatedRecursive)) + SizeUint(fieldSize) + fieldSize
+		}
+		size += totalSize
+	}
+	if !IsZero(&c.FixedRepeatedValueRecursive) {
+		var (
+			totalSize uint64
+			field     = &c.FixedRepeatedValueRecursive
+		)
+		for i := range field {
+			var fieldSize uint64
+			if field[i] != nil {
 				innerSize := field[i].SizeCanoto()
 				fieldSize = SizePointerPresenceTag + SizeUint(innerSize) + innerSize
 			}
@@ -3205,12 +3541,22 @@ func (c *LargestFieldNumber[T1]) UnmarshalCanotoFrom(r Reader) (UnmarshalResult,
 				return UnmarshalResult{}, ErrZeroValue
 			}
 		default:
-			return UnmarshalResult{}, ErrUnknownField
+			if err := r.SkipUnknownField(field, wireType); err != nil {
+				return UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		c.CacheCanoto()
+	}
+	return result, nil
 }
 
 // CacheCanoto populates size and OneOf caches based on the current values in
@@ -3359,12 +3705,22 @@ func (c *SpecFuzzerPointer) UnmarshalCanotoFrom(r Reader) (UnmarshalResult, erro
 			}
 			r.ApplyResult(result)
 		default:
-			return UnmarshalResult{}, ErrUnknownField
+			if err := r.SkipUnknownField(field, wireType); err != nil {
+				return UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		c.recacheCanoto()
+	}
+	return result, nil
 }
 
 // CacheCanoto populates size and OneOf caches based on the current values in
@@ -3372,6 +3728,17 @@ func (c *SpecFuzzerPointer) UnmarshalCanotoFrom(r Reader) (UnmarshalResult, erro
 func (c *SpecFuzzerPointer) CacheCanoto() {
 	var size uint64
 	(&c.Value).CacheCanoto()
+	if fieldSize := (&c.Value).SizeCanoto(); fieldSize != 0 {
+		size += uint64(len(canotoTag_SpecFuzzerPointer__Value)) + SizeUint(fieldSize) + fieldSize
+	}
+	CacheUint64(&c.canotoData.size, size)
+}
+
+// recacheCanoto populates size and OneOf caches based on the current values in
+// the struct, assuming that the caches of nested messages and of packed
+// repeated varints are correct.
+func (c *SpecFuzzerPointer) recacheCanoto() {
+	var size uint64
 	if fieldSize := (&c.Value).SizeCanoto(); fieldSize != 0 {
 		size += uint64(len(canotoTag_SpecFuzzerPointer__Value)) + SizeUint(fieldSize) + fieldSize
 	}
@@ -3632,12 +3999,22 @@ func (c *OneOf) UnmarshalCanotoFrom(r Reader) (UnmarshalResult, error) {
 				return UnmarshalResult{}, ErrZeroValue
 			}
 		default:
-			return UnmarshalResult{}, ErrUnknownField
+			if err := r.SkipUnknownField(field, wireType); err != nil {
+				return UnmarshalResult{}, err
+			}
+			minField = field // Unknown fields may be repeated.
+			continue
 		}
 
 		minField = field + 1
 	}
-	return r.Result(), nil
+	result := r.Result()
+	if result.Skipped {
+		// Unknown fields were skipped, in this message or in a nested message,
+		// so the cache must be recalculated.
+		c.CacheCanoto()
+	}
+	return result, nil
 }
 
 // CacheCanoto populates size and OneOf caches based on the current values in
