@@ -354,7 +354,6 @@ func TestAllowUnknownFields_FieldZeroIsInvalid(t *testing.T) {
 				_, _, err = codec.Unmarshal(r)
 				require.ErrorIs(t, err, ErrUnknownField)
 			})
-
 		})
 	}
 }
