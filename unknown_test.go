@@ -9,36 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// UnknownFieldsV2 is a newer version of [UnknownFieldsV1]. Fields 1, 3-6, 15
-// and 20 are unknown to [UnknownFieldsV1], and cover every wire type, leading,
-// interleaved and trailing unknown fields, repeated entries of an unknown
-// field, and an unknown member of a OneOf.
-type UnknownFieldsV2 struct {
-	Leading              uint64            `canoto:"uint,1"`
-	Int                  uint64            `canoto:"uint,2"`
-	Fixed64              uint64            `canoto:"fint64,3"`
-	Fixed32              uint32            `canoto:"fint32,4"`
-	Bytes                []byte            `canoto:"bytes,5"`
-	Strings              []string          `canoto:"repeated string,6"`
-	Value                UnknownLeafV2     `canoto:"value,7"`
-	Pointer              *UnknownLeafV2    `canoto:"pointer,8"`
-	RepeatedValue        []UnknownLeafV2   `canoto:"repeated value,9"`
-	RepeatedPointer      []*UnknownLeafV2  `canoto:"repeated pointer,10"`
-	FixedRepeatedValue   [2]UnknownLeafV2  `canoto:"fixed repeated value,11"`
-	FixedRepeatedPointer [2]*UnknownLeafV2 `canoto:"fixed repeated pointer,12"`
-	OneOfValue           UnknownLeafV2     `canoto:"value,13,O"`
-	OneOfInt             uint64            `canoto:"uint,14,O"`
-	OneOfNew             uint64            `canoto:"uint,15,O"`
-	Recursive            *UnknownFieldsV2  `canoto:"pointer,16"`
-	Empty                UnknownLeafV2     `canoto:"value,17"`
-	Repeated             []uint64          `canoto:"repeated uint,18"`
-	FixedRepeated        [2]int32          `canoto:"fixed repeated int,19"`
-	Trailing             uint64            `canoto:"uint,20"`
-
-	canotoData canotoData_UnknownFieldsV2
-}
-
-// UnknownFieldsV1 is an older version of [UnknownFieldsV2].
+// UnknownFieldsV1 is the old version of [UnknownFieldsV2].
 type UnknownFieldsV1 struct {
 	Int                  uint64            `canoto:"uint,2"`
 	Value                UnknownLeafV1     `canoto:"value,7"`
@@ -50,48 +21,45 @@ type UnknownFieldsV1 struct {
 	OneOfValue           UnknownLeafV1     `canoto:"value,13,O"`
 	OneOfInt             uint64            `canoto:"uint,14,O"`
 	Recursive            *UnknownFieldsV1  `canoto:"pointer,16"`
-	Empty                UnknownEmptyV1    `canoto:"value,17"`
+	Empty                UnknownEmpty      `canoto:"value,17"`
 	Repeated             []uint64          `canoto:"repeated uint,18"`
 	FixedRepeated        [2]int32          `canoto:"fixed repeated int,19"`
 
 	canotoData canotoData_UnknownFieldsV1
 }
 
-// UnknownLeafV2 is a newer version of [UnknownLeafV1] and [UnknownEmptyV1].
-type UnknownLeafV2 struct {
-	A uint32   `canoto:"uint,1"`
-	B uint32   `canoto:"uint,2"`
-	C []uint32 `canoto:"repeated uint,3"`
+// UnknownFieldsV2 is the new version of [UnknownFieldsV1]. Its added fields
+// cover every wire type, leading, interleaved and trailing unknown fields,
+// repeated entries of an unknown field, and an unknown member of a OneOf.
+type UnknownFieldsV2 struct {
+	Int                  uint64            `canoto:"uint,2"`
+	Value                UnknownLeafV2     `canoto:"value,7"`
+	Pointer              *UnknownLeafV2    `canoto:"pointer,8"`
+	RepeatedValue        []UnknownLeafV2   `canoto:"repeated value,9"`
+	RepeatedPointer      []*UnknownLeafV2  `canoto:"repeated pointer,10"`
+	FixedRepeatedValue   [2]UnknownLeafV2  `canoto:"fixed repeated value,11"`
+	FixedRepeatedPointer [2]*UnknownLeafV2 `canoto:"fixed repeated pointer,12"`
+	OneOfValue           UnknownLeafV2     `canoto:"value,13,O"`
+	OneOfInt             uint64            `canoto:"uint,14,O"`
+	Recursive            *UnknownFieldsV2  `canoto:"pointer,16"`
+	Empty                UnknownLeafV2     `canoto:"value,17"`
+	Repeated             []uint64          `canoto:"repeated uint,18"`
+	FixedRepeated        [2]int32          `canoto:"fixed repeated int,19"`
 
-	canotoData canotoData_UnknownLeafV2
+	// Added in V2.
+	Leading  uint64   `canoto:"uint,1"`
+	Fixed64  uint64   `canoto:"fint64,3"`
+	Fixed32  uint32   `canoto:"fint32,4"`
+	Bytes    []byte   `canoto:"bytes,5"`
+	Strings  []string `canoto:"repeated string,6"`
+	OneOfNew uint64   `canoto:"uint,15,O"`
+	Trailing uint64   `canoto:"uint,20"`
+
+	canotoData canotoData_UnknownFieldsV2
 }
 
-// UnknownLeafV1 is an older version of [UnknownLeafV2] that does not know B.
-type UnknownLeafV1 struct {
-	A uint32   `canoto:"uint,1"`
-	C []uint32 `canoto:"repeated uint,3"`
-
-	canotoData canotoData_UnknownLeafV1
-}
-
-// UnknownEmptyV1 is an older version of [UnknownLeafV2] that knows no fields.
-type UnknownEmptyV1 struct {
-	canotoData canotoData_UnknownEmptyV1
-}
-
-func (v *UnknownLeafV2) toV1() UnknownLeafV1 {
-	return UnknownLeafV1{A: v.A, C: v.C}
-}
-
-func (v *UnknownLeafV2) toV1Pointer() *UnknownLeafV1 {
-	if v == nil {
-		return nil
-	}
-	v1 := v.toV1()
-	return &v1
-}
-
-// toV1 returns the fields of v that are known to [UnknownFieldsV1].
+// toV1 returns the fields of v that are known to [UnknownFieldsV1], or nil if
+// v is nil.
 func (v *UnknownFieldsV2) toV1() *UnknownFieldsV1 {
 	if v == nil {
 		return nil
@@ -106,14 +74,14 @@ func (v *UnknownFieldsV2) toV1() *UnknownFieldsV1 {
 		Repeated:      v.Repeated,
 		FixedRepeated: v.FixedRepeated,
 	}
-	for i := range v.RepeatedValue {
-		v1.RepeatedValue = append(v1.RepeatedValue, v.RepeatedValue[i].toV1())
+	for _, leaf := range v.RepeatedValue {
+		v1.RepeatedValue = append(v1.RepeatedValue, leaf.toV1())
 	}
 	for _, p := range v.RepeatedPointer {
 		v1.RepeatedPointer = append(v1.RepeatedPointer, p.toV1Pointer())
 	}
-	for i := range v.FixedRepeatedValue {
-		v1.FixedRepeatedValue[i] = v.FixedRepeatedValue[i].toV1()
+	for i, leaf := range v.FixedRepeatedValue {
+		v1.FixedRepeatedValue[i] = leaf.toV1()
 	}
 	for i, p := range v.FixedRepeatedPointer {
 		v1.FixedRepeatedPointer[i] = p.toV1Pointer()
@@ -121,17 +89,49 @@ func (v *UnknownFieldsV2) toV1() *UnknownFieldsV1 {
 	return v1
 }
 
-// fullUnknownFieldsV2 returns a message that has unknown fields at every level
-// of nesting.
+// UnknownEmpty has no fields.
+type UnknownEmpty struct {
+	canotoData canotoData_UnknownEmpty
+}
+
+// UnknownLeafV1 is the old version of [UnknownLeafV2].
+type UnknownLeafV1 struct {
+	A uint32   `canoto:"uint,1"`
+	C []uint32 `canoto:"repeated uint,3"`
+
+	canotoData canotoData_UnknownLeafV1
+}
+
+// UnknownLeafV2 is the new version of [UnknownLeafV1].
+type UnknownLeafV2 struct {
+	A uint32   `canoto:"uint,1"`
+	C []uint32 `canoto:"repeated uint,3"`
+
+	// Added in V2.
+	B uint32 `canoto:"uint,2"`
+
+	canotoData canotoData_UnknownLeafV2
+}
+
+// toV1 returns the fields of v that are known to [UnknownLeafV1].
+func (v UnknownLeafV2) toV1() UnknownLeafV1 {
+	return UnknownLeafV1{A: v.A, C: v.C}
+}
+
+// toV1Pointer returns the fields of v that are known to [UnknownLeafV1], or
+// nil if v is nil.
+func (v *UnknownLeafV2) toV1Pointer() *UnknownLeafV1 {
+	if v == nil {
+		return nil
+	}
+	v1 := v.toV1()
+	return &v1
+}
+
 func fullUnknownFieldsV2() *UnknownFieldsV2 {
 	full := &UnknownFieldsV2{
-		Leading:              1,
 		Int:                  2,
-		Fixed64:              3,
-		Fixed32:              4,
-		Bytes:                []byte{5},
-		Strings:              []string{"6", "", "6"},
-		Value:                UnknownLeafV2{A: 7, B: 7, C: []uint32{7, 1 << 7}},
+		Value:                UnknownLeafV2{A: 7, C: []uint32{7, 1 << 7}, B: 7},
 		Pointer:              &UnknownLeafV2{A: 8, B: 8},
 		RepeatedValue:        []UnknownLeafV2{{A: 9, B: 9}, {}, {B: 9}},
 		RepeatedPointer:      []*UnknownLeafV2{{A: 10, B: 10}, nil, {B: 10}},
@@ -141,7 +141,13 @@ func fullUnknownFieldsV2() *UnknownFieldsV2 {
 		Empty:                UnknownLeafV2{A: 17, B: 17},
 		Repeated:             []uint64{18, 1 << 18, 0},
 		FixedRepeated:        [2]int32{-19, 0},
-		Trailing:             20,
+
+		Leading:  1,
+		Fixed64:  3,
+		Fixed32:  4,
+		Bytes:    []byte{5},
+		Strings:  []string{"6", "", "6"},
+		Trailing: 20,
 	}
 	full.Recursive = &UnknownFieldsV2{
 		Value:    UnknownLeafV2{B: 7},
@@ -150,128 +156,167 @@ func fullUnknownFieldsV2() *UnknownFieldsV2 {
 	return full
 }
 
-func FuzzAllowUnknownFields(f *testing.F) {
-	f.Add(fullUnknownFieldsV2().MarshalCanoto())
-	// Every nested message decodes to a zero value, so every message field
-	// that is not repeated is omitted when re-marshaled.
-	f.Add((&UnknownFieldsV2{
-		Value:                UnknownLeafV2{B: 7},
-		Pointer:              &UnknownLeafV2{B: 8},
-		RepeatedValue:        []UnknownLeafV2{{B: 9}},
-		RepeatedPointer:      []*UnknownLeafV2{{B: 10}},
-		FixedRepeatedValue:   [2]UnknownLeafV2{{B: 11}, {B: 11}},
-		FixedRepeatedPointer: [2]*UnknownLeafV2{{B: 12}, {B: 12}},
-		OneOfValue:           UnknownLeafV2{B: 13},
-		Recursive:            &UnknownFieldsV2{Empty: UnknownLeafV2{B: 17}},
-		Empty:                UnknownLeafV2{A: 17},
-	}).MarshalCanoto())
-	f.Add((&UnknownFieldsV2{OneOfNew: 15}).MarshalCanoto())
-	f.Add((&UnknownFieldsV2{Int: 2}).MarshalCanoto())
+// addUnknownFieldsSeeds adds encodings of [UnknownFieldsV2] to the corpus of f.
+func addUnknownFieldsSeeds(f *testing.F) {
+	seeds := []*UnknownFieldsV2{
+		fullUnknownFieldsV2(),
+		// Every nested message decodes to a zero value, so every message field
+		// that is not repeated is omitted when re-marshaled.
+		{
+			Value:                UnknownLeafV2{B: 7},
+			Pointer:              &UnknownLeafV2{B: 8},
+			RepeatedValue:        []UnknownLeafV2{{B: 9}},
+			RepeatedPointer:      []*UnknownLeafV2{{B: 10}},
+			FixedRepeatedValue:   [2]UnknownLeafV2{{B: 11}, {B: 11}},
+			FixedRepeatedPointer: [2]*UnknownLeafV2{{B: 12}, {B: 12}},
+			OneOfValue:           UnknownLeafV2{B: 13},
+			Recursive:            &UnknownFieldsV2{Empty: UnknownLeafV2{B: 17}},
+			Empty:                UnknownLeafV2{A: 17},
+		},
+		{OneOfNew: 15},
+		{Int: 2},
+	}
+	for _, seed := range seeds {
+		f.Add(seed.MarshalCanoto())
+	}
+}
 
-	var v1 UnknownFieldsV1
-	codec, err := NewCodec(v1.DescribeCanoto())
-	require.NoError(f, err)
+// strictReader returns a [Reader] of b with bounded memory and depth.
+func strictReader(b []byte) Reader {
+	return Reader{
+		B:               b,
+		MemoryRemaining: 1 << 20,
+		DepthLimit:      16,
+	}
+}
 
+// lenientReader returns a [strictReader] of b that allows unknown fields.
+func lenientReader(b []byte) Reader {
+	r := strictReader(b)
+	r.AllowUnknownFields = true
+	return r
+}
+
+// FuzzAllowUnknownFields_StrictIsSubsetOfLenient checks that allowing unknown
+// fields changes nothing for input without them.
+func FuzzAllowUnknownFields_StrictIsSubsetOfLenient(f *testing.F) {
+	addUnknownFieldsSeeds(f)
 	f.Fuzz(func(t *testing.T, b []byte) {
-		require := require.New(t)
-
-		const (
-			memoryLimit = 1 << 20
-			depthLimit  = 16
-		)
-		strictReader := Reader{
-			B:               b,
-			MemoryRemaining: memoryLimit,
-			DepthLimit:      depthLimit,
-		}
-		lenientReader := strictReader
-		lenientReader.AllowUnknownFields = true
-
-		var v2 UnknownFieldsV2
-		_, v2Err := v2.UnmarshalCanotoFrom(strictReader)
-
 		var strict UnknownFieldsV1
-		_, strictErr := strict.UnmarshalCanotoFrom(strictReader)
+		if _, err := strict.UnmarshalCanotoFrom(strictReader(b)); err != nil {
+			return
+		}
 
 		var lenient UnknownFieldsV1
-		result, err := lenient.UnmarshalCanotoFrom(lenientReader)
+		result, err := lenient.UnmarshalCanotoFrom(lenientReader(b))
+		require.NoError(t, err)
+		require.False(t, result.Skipped)
+	})
+}
 
-		a, codecResult, codecErr := codec.Unmarshal(lenientReader)
-		require.Equal(err, codecErr)
-		require.Equal(result.Skipped, codecResult.Skipped)
+// FuzzAllowUnknownFields_ForwardCompatible checks that an old message can read
+// anything a new message can.
+func FuzzAllowUnknownFields_ForwardCompatible(f *testing.F) {
+	addUnknownFieldsSeeds(f)
+	f.Fuzz(func(t *testing.T, b []byte) {
+		var v2 UnknownFieldsV2
+		if _, err := v2.UnmarshalCanotoFrom(strictReader(b)); err != nil {
+			return
+		}
 
-		// Allowing unknown fields must not reject anything that was accepted
-		// without them.
-		if strictErr == nil {
-			require.NoError(err)
+		var v1 UnknownFieldsV1
+		_, err := v1.UnmarshalCanotoFrom(lenientReader(b))
+		require.NoError(t, err)
+		require.Equal(t, v2.toV1().MarshalCanoto(), v1.MarshalCanoto())
+	})
+}
+
+// FuzzAllowUnknownFields_CacheIsValid checks that skipping fields leaves the
+// caches correct.
+func FuzzAllowUnknownFields_CacheIsValid(f *testing.F) {
+	addUnknownFieldsSeeds(f)
+	f.Fuzz(func(t *testing.T, b []byte) {
+		var msg UnknownFieldsV1
+		if _, err := msg.UnmarshalCanotoFrom(lenientReader(b)); err != nil {
+			return
 		}
-		// An old message must accept anything a newer message accepts.
-		if v2Err == nil {
-			require.NoError(err)
-		}
+
+		// MarshalCanoto recomputes the caches, so they are read first.
+		var (
+			size      = msg.SizeCanoto()
+			oneOf     = msg.WhichCanotoO()
+			appended  = msg.AppendCanoto(Writer{B: []byte{}}).B
+			marshaled = msg.MarshalCanoto()
+		)
+		require.Equal(t, marshaled, appended)
+		require.Equal(t, uint64(len(marshaled)), size)
+		require.Equal(t, msg.WhichCanotoO(), oneOf)
+	})
+}
+
+// FuzzAllowUnknownFields_SkippedIffNonCanonical checks that Skipped is false
+// exactly when re-marshaling the message reproduces the input.
+func FuzzAllowUnknownFields_SkippedIffNonCanonical(f *testing.F) {
+	addUnknownFieldsSeeds(f)
+	f.Fuzz(func(t *testing.T, b []byte) {
+		var msg UnknownFieldsV1
+		result, err := msg.UnmarshalCanotoFrom(lenientReader(b))
 		if err != nil {
 			return
 		}
 
-		// The caches populated during unmarshaling must be exactly the caches
-		// that CacheCanoto would populate.
-		var (
-			size        = lenient.SizeCanoto()
-			whichO      = lenient.WhichCanotoO()
-			appended    = lenient.AppendCanoto(Writer{B: []byte{}}).B
-			remarshaled = lenient.MarshalCanoto()
-		)
-		require.Equal(remarshaled, appended)
-		require.Equal(uint64(len(remarshaled)), size)
-		require.Equal(lenient.WhichCanotoO(), whichO)
+		require.Equal(t, !bytes.Equal(b, msg.MarshalCanoto()), result.Skipped)
+	})
+}
 
-		// Fields are reported as skipped exactly when the input was not the
-		// canonical encoding of the unmarshaled message.
-		require.Equal(result.Skipped, !bytes.Equal(b, remarshaled))
-		if strictErr == nil {
-			require.False(result.Skipped)
-		}
-		if v2Err == nil {
-			require.Equal(v2.toV1().MarshalCanoto(), remarshaled)
+// FuzzAllowUnknownFields_SkippedFieldsAreFree checks that skipped fields are
+// not charged memory.
+func FuzzAllowUnknownFields_SkippedFieldsAreFree(f *testing.F) {
+	addUnknownFieldsSeeds(f)
+	f.Fuzz(func(t *testing.T, b []byte) {
+		var msg UnknownFieldsV1
+		result, err := msg.UnmarshalCanotoFrom(lenientReader(b))
+		if err != nil {
+			return
 		}
 
-		// The re-marshaled message must be canonical, and skipped fields must
-		// not have been charged any memory.
-		var roundTrip UnknownFieldsV1
-		roundTripResult, err := roundTrip.UnmarshalCanotoFrom(Reader{
-			B:               remarshaled,
-			MemoryRemaining: memoryLimit,
-			DepthLimit:      depthLimit,
-		})
-		require.NoError(err)
-		require.Equal(roundTripResult.MemoryRemaining, result.MemoryRemaining)
+		var canonical UnknownFieldsV1
+		canonicalResult, err := canonical.UnmarshalCanotoFrom(strictReader(msg.MarshalCanoto()))
+		require.NoError(t, err)
+		require.Equal(t, canonicalResult.MemoryRemaining, result.MemoryRemaining)
+	})
+}
 
-		// The Codec is not checked to charge exactly the same memory, because a
-		// message field that becomes zero is only omitted after its memory was
-		// charged.
-		codecBytes, err := codec.Marshal(a)
-		require.NoError(err)
-		require.Equal(remarshaled, codecBytes)
+// FuzzAllowUnknownFields_CodecMatchesGenerated checks that a [Codec] handles
+// unknown fields the same as the generated code.
+//
+// Memory is not compared, because a message field that becomes zero is only
+// omitted after its memory is charged.
+func FuzzAllowUnknownFields_CodecMatchesGenerated(f *testing.F) {
+	addUnknownFieldsSeeds(f)
+
+	var spec UnknownFieldsV1
+	codec, err := NewCodec(spec.DescribeCanoto())
+	require.NoError(f, err)
+
+	f.Fuzz(func(t *testing.T, b []byte) {
+		r := lenientReader(b)
+		var msg UnknownFieldsV1
+		result, err := msg.UnmarshalCanotoFrom(r)
+		codecMsg, codecResult, codecErr := codec.Unmarshal(r)
+		require.Equal(t, err, codecErr)
+		if err != nil {
+			return
+		}
+		require.Equal(t, result.Skipped, codecResult.Skipped)
+
+		codecBytes, err := codec.Marshal(codecMsg)
+		require.NoError(t, err)
+		require.Equal(t, msg.MarshalCanoto(), codecBytes)
 	})
 }
 
 func BenchmarkAllowUnknownFields(b *testing.B) {
-	newReader := func(bytes []byte, allowUnknownFields bool) Reader {
-		return Reader{
-			B:                  bytes,
-			AllowUnknownFields: allowUnknownFields,
-			MemoryRemaining:    DefaultMemoryLimit,
-			DepthLimit:         DefaultDepthLimit,
-		}
-	}
-
-	unknownBytes := fullUnknownFieldsV2().MarshalCanoto()
-	var v1 UnknownFieldsV1
-	_, err := v1.UnmarshalCanotoFrom(newReader(unknownBytes, true))
-	require.NoError(b, err)
-	knownBytes := v1.MarshalCanoto()
-
-	// A leading unknown field forces a large packed field to be recached.
 	packed := &UnknownFieldsV2{
 		Leading:  1,
 		Repeated: make([]uint64, 1024),
@@ -279,35 +324,62 @@ func BenchmarkAllowUnknownFields(b *testing.B) {
 	for i := range packed.Repeated {
 		packed.Repeated[i] = uint64(i) << (i % 64)
 	}
-	packedBytes := packed.MarshalCanoto()
 
-	benchmarks := []struct {
+	messages := []struct {
 		name string
-		r    Reader
+		msg  *UnknownFieldsV2
 	}{
 		{
-			name: "known/strict",
-			r:    newReader(knownBytes, false),
+			name: "full",
+			msg:  fullUnknownFieldsV2(),
 		},
 		{
-			name: "known/allowUnknownFields",
-			r:    newReader(knownBytes, true),
-		},
-		{
-			name: "unknown/allowUnknownFields",
-			r:    newReader(unknownBytes, true),
-		},
-		{
-			name: "unknownPacked/allowUnknownFields",
-			r:    newReader(packedBytes, true),
+			name: "packed",
+			msg:  packed,
 		},
 	}
-	for _, bm := range benchmarks {
-		b.Run(bm.name, func(b *testing.B) {
-			msg := new(UnknownFieldsV1)
-			for b.Loop() {
-				_, _ = msg.UnmarshalCanotoFrom(bm.r)
-			}
-		})
+	for _, m := range messages {
+		var (
+			knownBytes   = m.msg.toV1().MarshalCanoto()
+			unknownBytes = m.msg.MarshalCanoto()
+		)
+		benchmarks := []struct {
+			name               string
+			bytes              []byte
+			allowUnknownFields bool
+		}{
+			{
+				name:               "known/strict",
+				bytes:              knownBytes,
+				allowUnknownFields: false,
+			},
+			{
+				name:               "known/allowUnknownFields",
+				bytes:              knownBytes,
+				allowUnknownFields: true,
+			},
+			{
+				name:               "unknown/allowUnknownFields",
+				bytes:              unknownBytes,
+				allowUnknownFields: true,
+			},
+		}
+		for _, bm := range benchmarks {
+			b.Run(m.name+"/"+bm.name, func(b *testing.B) {
+				r := Reader{
+					B:                  bm.bytes,
+					AllowUnknownFields: bm.allowUnknownFields,
+					MemoryRemaining:    DefaultMemoryLimit,
+					DepthLimit:         DefaultDepthLimit,
+				}
+				msg := new(UnknownFieldsV1)
+				_, err := msg.UnmarshalCanotoFrom(r)
+				require.NoError(b, err)
+
+				for b.Loop() {
+					_, _ = msg.UnmarshalCanotoFrom(r)
+				}
+			})
+		}
 	}
 }
