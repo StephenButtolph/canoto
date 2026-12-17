@@ -4,6 +4,7 @@ package canoto
 
 import (
 	"bytes"
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -290,10 +291,13 @@ func FuzzAllowUnknownFields_SkippedFieldsAreFree(f *testing.F) {
 // FuzzAllowUnknownFields_CodecMatchesGenerated checks that a [Codec] handles
 // unknown fields the same as the generated code.
 //
-// Memory is not compared, because a message field that becomes zero is only
-// omitted after its memory is charged.
+// The Codec charges memory differently than the generated code, so memory is
+// neither compared nor limited.
 func FuzzAllowUnknownFields_CodecMatchesGenerated(f *testing.F) {
 	addUnknownFieldsSeeds(f)
+	// The generated code charges more memory than the Codec for empty entries
+	// of RepeatedValue.
+	f.Add(bytes.Repeat([]byte{0x4a, 0x00}, 22_000))
 
 	var spec UnknownFieldsV1
 	codec, err := NewCodec(spec.DescribeCanoto())
@@ -301,6 +305,7 @@ func FuzzAllowUnknownFields_CodecMatchesGenerated(f *testing.F) {
 
 	f.Fuzz(func(t *testing.T, b []byte) {
 		r := lenientReader(b)
+		r.MemoryRemaining = math.MaxUint64
 		var msg UnknownFieldsV1
 		result, err := msg.UnmarshalCanotoFrom(r)
 		codecMsg, codecResult, codecErr := codec.Unmarshal(r)
