@@ -2267,6 +2267,110 @@ func (c *UnknownFieldsV2) AppendCanoto(w Writer) Writer {
 	return w
 }
 
+type canotoData_UnknownEmpty struct {
+	size uint64
+}
+
+// DescribeCanoto returns a [Spec] describing the fields of this
+// message and their wire types.
+func (*UnknownEmpty) DescribeCanoto(...reflect.Type) *Spec {
+	return &Spec{
+		Name:   "UnknownEmpty",
+		Fields: []FieldType{},
+	}
+}
+
+// UnmarshalCanoto unmarshals a Canoto-encoded byte slice into the struct.
+//
+// During parsing, the canoto cache is saved.
+func (c *UnknownEmpty) UnmarshalCanoto(bytes []byte) error {
+	r := Reader{
+		B:               bytes,
+		MemoryRemaining: DefaultMemoryLimit,
+		DepthLimit:      DefaultDepthLimit,
+	}
+	_, err := c.UnmarshalCanotoFrom(r)
+	return err
+}
+
+// UnmarshalCanotoFrom populates the struct from a [Reader]. Most users
+// should just use UnmarshalCanoto.
+//
+// During parsing, the canoto cache is saved.
+//
+// This function enables configuration of reader options.
+func (c *UnknownEmpty) UnmarshalCanotoFrom(r Reader) (UnmarshalResult, error) {
+	// Zero the struct before unmarshaling.
+	*c = UnknownEmpty{}
+
+	var minField uint32
+	for r.HasNext() {
+		field, wireType, err := r.ReadTag()
+		if err != nil {
+			return UnmarshalResult{}, err
+		}
+		if field < minField {
+			return UnmarshalResult{}, ErrInvalidFieldOrder
+		}
+		if err := r.SkipUnknownField(wireType); err != nil {
+			return UnmarshalResult{}, err
+		}
+		minField = field // Unknown fields may be repeated.
+	}
+	return r.Result(), nil
+}
+
+// CacheCanoto populates size and OneOf caches based on the current values in
+// the struct.
+func (c *UnknownEmpty) CacheCanoto() {
+	var size uint64
+	CacheUint64(&c.canotoData.size, size)
+}
+
+// SizeCanoto returns the previously calculated size of the Canoto
+// representation from CacheCanoto.
+//
+// If CacheCanoto has not yet been called, or the struct has been modified
+// since the last call to CacheCanoto, the returned size may be incorrect.
+func (c *UnknownEmpty) SizeCanoto() uint64 {
+	return atomic.LoadUint64(&c.canotoData.size)
+}
+
+// ValidCanoto validates that the struct can be correctly marshaled into the
+// Canoto format.
+func (c *UnknownEmpty) ValidCanoto() bool {
+	return c.CheckCanoto()
+}
+
+// CheckCanoto validates that the struct can be correctly marshaled into the
+// Canoto format. Most users should just use ValidCanoto.
+func (c *UnknownEmpty) CheckCanoto() bool {
+	return true
+}
+
+// MarshalCanoto returns the Canoto representation of this struct.
+//
+// It is assumed that this struct is ValidCanoto.
+func (c *UnknownEmpty) MarshalCanoto() []byte {
+	c.CacheCanoto()
+	w := Writer{
+		B: make([]byte, 0, c.SizeCanoto()),
+	}
+	w = c.AppendCanoto(w)
+	return w.B
+}
+
+// AppendCanoto appends the struct to a [Writer] and returns the
+// resulting [Writer]. Most users should just use MarshalCanoto.
+//
+// It is assumed that CacheCanoto has been called since the last modification
+// to this struct.
+//
+// It is assumed that this struct is ValidCanoto.
+func (c *UnknownEmpty) AppendCanoto(w Writer) Writer {
+	return w
+}
+
 const (
 	canotoNumber_UnknownLeafV1__A = 1
 	canotoNumber_UnknownLeafV1__C = 3
@@ -2464,110 +2568,6 @@ func (c *UnknownLeafV1) AppendCanoto(w Writer) Writer {
 		w.AppendUint(atomic.LoadUint64(&c.canotoData.CSize))
 		w.AppendUints(c.C)
 	}
-	return w
-}
-
-type canotoData_UnknownEmpty struct {
-	size uint64
-}
-
-// DescribeCanoto returns a [Spec] describing the fields of this
-// message and their wire types.
-func (*UnknownEmpty) DescribeCanoto(...reflect.Type) *Spec {
-	return &Spec{
-		Name:   "UnknownEmpty",
-		Fields: []FieldType{},
-	}
-}
-
-// UnmarshalCanoto unmarshals a Canoto-encoded byte slice into the struct.
-//
-// During parsing, the canoto cache is saved.
-func (c *UnknownEmpty) UnmarshalCanoto(bytes []byte) error {
-	r := Reader{
-		B:               bytes,
-		MemoryRemaining: DefaultMemoryLimit,
-		DepthLimit:      DefaultDepthLimit,
-	}
-	_, err := c.UnmarshalCanotoFrom(r)
-	return err
-}
-
-// UnmarshalCanotoFrom populates the struct from a [Reader]. Most users
-// should just use UnmarshalCanoto.
-//
-// During parsing, the canoto cache is saved.
-//
-// This function enables configuration of reader options.
-func (c *UnknownEmpty) UnmarshalCanotoFrom(r Reader) (UnmarshalResult, error) {
-	// Zero the struct before unmarshaling.
-	*c = UnknownEmpty{}
-
-	var minField uint32
-	for r.HasNext() {
-		field, wireType, err := r.ReadTag()
-		if err != nil {
-			return UnmarshalResult{}, err
-		}
-		if field < minField {
-			return UnmarshalResult{}, ErrInvalidFieldOrder
-		}
-		if err := r.SkipUnknownField(wireType); err != nil {
-			return UnmarshalResult{}, err
-		}
-		minField = field // Unknown fields may be repeated.
-	}
-	return r.Result(), nil
-}
-
-// CacheCanoto populates size and OneOf caches based on the current values in
-// the struct.
-func (c *UnknownEmpty) CacheCanoto() {
-	var size uint64
-	CacheUint64(&c.canotoData.size, size)
-}
-
-// SizeCanoto returns the previously calculated size of the Canoto
-// representation from CacheCanoto.
-//
-// If CacheCanoto has not yet been called, or the struct has been modified
-// since the last call to CacheCanoto, the returned size may be incorrect.
-func (c *UnknownEmpty) SizeCanoto() uint64 {
-	return atomic.LoadUint64(&c.canotoData.size)
-}
-
-// ValidCanoto validates that the struct can be correctly marshaled into the
-// Canoto format.
-func (c *UnknownEmpty) ValidCanoto() bool {
-	return c.CheckCanoto()
-}
-
-// CheckCanoto validates that the struct can be correctly marshaled into the
-// Canoto format. Most users should just use ValidCanoto.
-func (c *UnknownEmpty) CheckCanoto() bool {
-	return true
-}
-
-// MarshalCanoto returns the Canoto representation of this struct.
-//
-// It is assumed that this struct is ValidCanoto.
-func (c *UnknownEmpty) MarshalCanoto() []byte {
-	c.CacheCanoto()
-	w := Writer{
-		B: make([]byte, 0, c.SizeCanoto()),
-	}
-	w = c.AppendCanoto(w)
-	return w.B
-}
-
-// AppendCanoto appends the struct to a [Writer] and returns the
-// resulting [Writer]. Most users should just use MarshalCanoto.
-//
-// It is assumed that CacheCanoto has been called since the last modification
-// to this struct.
-//
-// It is assumed that this struct is ValidCanoto.
-func (c *UnknownEmpty) AppendCanoto(w Writer) Writer {
 	return w
 }
 
